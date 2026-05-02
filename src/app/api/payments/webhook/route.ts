@@ -1,10 +1,15 @@
 import { NextResponse } from "next/server";
-import Stripe from "stripe";
+import type Stripe from "stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
-
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || "");
+import { getStripe } from "@/lib/stripe-server";
 
 export async function POST(request: Request) {
+  if (!process.env.STRIPE_SECRET_KEY?.trim()) {
+    return NextResponse.json({ error: "Payments are not configured." }, { status: 503 });
+  }
+
+  const stripe = getStripe();
+
   const signature = request.headers.get("stripe-signature");
   if (!signature || !process.env.STRIPE_WEBHOOK_SECRET) {
     return NextResponse.json({ error: "Missing webhook configuration." }, { status: 400 });

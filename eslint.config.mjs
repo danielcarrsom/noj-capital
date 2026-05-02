@@ -1,13 +1,13 @@
-import nextPlugin from "@next/eslint-plugin-next";
+import { dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { FlatCompat } from "@eslint/eslintrc";
 
-export default [
-  {
-    files: ["**/*.{ts,tsx}"],
-    plugins: {
-      "@next/next": nextPlugin
-    },
-    rules: {
-      ...nextPlugin.configs.recommended.rules
-    }
-  }
-];
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
+
+const compat = new FlatCompat({
+  baseDirectory: __dirname
+});
+
+/** @type {import("eslint").Linter.Config[]} */
+export default [...compat.extends("next/core-web-vitals", "next/typescript")];

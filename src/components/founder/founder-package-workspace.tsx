@@ -5,6 +5,7 @@ import { requiredDocumentTypes } from "@/lib/founder-constants";
 
 type Pkg = { id: string; status: string; readiness_score: number };
 type Doc = { id: string; document_type: string; status: string; storage_path: string };
+type ScoreResultState = Record<string, unknown> | null;
 
 const steps = [
   "1. Founder Application",
@@ -18,7 +19,7 @@ export function FounderPackageWorkspace() {
   const [packages, setPackages] = useState<Pkg[]>([]);
   const [currentPackageId, setCurrentPackageId] = useState("");
   const [documents, setDocuments] = useState<Doc[]>([]);
-  const [scoreResult, setScoreResult] = useState<any>(null);
+  const [scoreResult, setScoreResult] = useState<ScoreResultState>(null);
   const [shareEmail, setShareEmail] = useState("");
   const [shareInvestorId, setShareInvestorId] = useState("");
   const [sharePermission, setSharePermission] = useState("documents_view");
@@ -166,7 +167,7 @@ export function FounderPackageWorkspace() {
     if (!currentPackageId) return;
     const res = await fetch(`/api/founder/packages/${currentPackageId}/summary`);
     const json = await res.json();
-    setScoreResult((prev: any) => ({ ...(prev ?? {}), summaryData: json.data }));
+    setScoreResult((prev) => ({ ...(prev ?? {}), summaryData: json.data }));
   }
 
   async function sendShare(e: FormEvent) {

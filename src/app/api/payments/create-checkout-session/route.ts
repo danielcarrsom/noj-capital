@@ -1,9 +1,7 @@
 import { NextResponse } from "next/server";
-import Stripe from "stripe";
 import { requireUser } from "@/lib/founder";
 import { createClient } from "@/lib/supabase/server";
-
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || "");
+import { getStripe } from "@/lib/stripe-server";
 
 const priceMap: Record<string, { mode: "payment" | "subscription"; amount: number }> = {
   investor_ready: { mode: "payment", amount: 20000 },
@@ -11,8 +9,14 @@ const priceMap: Record<string, { mode: "payment" | "subscription"; amount: numbe
 };
 
 export async function POST(request: Request) {
+  if (!process.env.STRIPE_SECRET_KEY?.trim()) {
+    return NextResponse.json({ error: "Payments are not configured." }, { status: 503 });
+  }
+
   const auth = await requireUser();
   if (!auth) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const stripe = getStripe();
 
   const { plan } = await request.json();
   const selected = priceMap[plan];
