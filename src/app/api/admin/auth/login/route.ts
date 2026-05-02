@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { isMissingDatabaseObjectError } from "@/lib/supabase-errors";
 
 const schema = z.object({
-  email: z.string().email(),
+  email: z.string().trim().email(),
   password: z.string().min(1)
 });
 
@@ -36,13 +36,15 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Supabase is not configured." }, { status: 503 });
   }
 
+  /* Sign in as the user who typed credentials (must match ADMIN_EMAIL); do not substitute a different email string. */
   const { data, error } = await supabase.auth.signInWithPassword({
-    email: configured,
+    email: inputNorm,
     password: parsed.data.password
   });
 
   if (error || !data.user) {
-    return NextResponse.json({ error: "Invalid credentials." }, { status: 401 });
+    const message = (error?.message ?? "").trim() || "Invalid credentials.";
+    return NextResponse.json({ error: message }, { status: 401 });
   }
 
   const { data: profile, error: profileError } = await supabase

@@ -6,6 +6,8 @@ const schema = z.object({
   full_name: z.string().min(2),
   phone: z.string().optional().default(""),
   country: z.string().min(2),
+  city: z.string().optional().default(""),
+  team_size: z.coerce.number().int().min(0).optional().default(0),
   company_name: z.string().min(2),
   roc_number: z.string().optional().default(""),
   industry: z.string().min(2),
@@ -33,15 +35,74 @@ export async function GET() {
     .maybeSingle();
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  return NextResponse.json({ data });
+  return NextResponse.json({ data: data ?? {} });
+}
+
+function stripNulls(row: Record<string, unknown>) {
+  return Object.fromEntries(Object.entries(row).filter(([, v]) => v !== null && v !== undefined)) as Record<
+    string,
+    unknown
+  >;
+}
+
+function baseDefaults() {
+  const y = new Date().getFullYear();
+  return {
+    full_name: "",
+    phone: "",
+    country: "",
+    city: "",
+    team_size: 0,
+    company_name: "",
+    roc_number: "",
+    industry: "",
+    operation_region: "",
+    year_founded: y,
+    annual_revenue: 0,
+    employee_count: 0,
+    business_description: "",
+    website: "",
+    legal_entity_type: "",
+    current_stage: "idea" as const,
+    capital_seeking: 0,
+    use_of_funds: "",
+    previous_funding_raised: 0
+  };
 }
 
 export async function POST(request: Request) {
   const auth = await requireUser();
   if (!auth) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const payload = await request.json();
-  const parsed = schema.safeParse(payload);
+  const { data: existing } = await auth.supabase
+    .from("founder_profiles")
+    .select("*")
+    .eq("user_id", auth.user.id)
+    .maybeSingle();
+
+  const payload = await request.json().catch(() => ({}));
+  const partial = schema.partial().safeParse(payload);
+  if (!partial.success) {
+    return NextResponse.json({ error: "Invalid founder application." }, { status: 400 });
+  }
+
+  const merged = {
+    ...baseDefaults(),
+    ...stripNulls((existing ?? {}) as Record<string, unknown>),
+    ...stripNulls(partial.data as Record<string, unknown>)
+  } as Record<string, unknown>;
+
+  if (typeof merged.operation_region === "string" && !merged.operation_region.trim() && typeof merged.country === "string") {
+    merged.operation_region = merged.country;
+  }
+  if (typeof merged.use_of_funds !== "string" || !merged.use_of_funds.trim()) {
+    merged.use_of_funds = "To be completed in the full application.";
+  }
+  if (typeof merged.business_description !== "string" || !merged.business_description.trim()) {
+    merged.business_description = "Describe your startup (min 10 characters required).";
+  }
+
+  const parsed = schema.safeParse(merged);
   if (!parsed.success) {
     return NextResponse.json({ error: "Invalid founder application." }, { status: 400 });
   }

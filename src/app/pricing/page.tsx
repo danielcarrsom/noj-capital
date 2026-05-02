@@ -1,4 +1,5 @@
 import { SiteHeader } from "@/components/layout/site-header";
+import { CheckoutButtons } from "@/components/pricing/checkout-buttons";
 import { Card } from "@/components/ui/card";
 
 const plans = [
@@ -43,6 +44,7 @@ export default function PricingPage() {
             </Card>
           ))}
         </div>
+        <CheckoutButtons />
       </section>
     </main>
   );

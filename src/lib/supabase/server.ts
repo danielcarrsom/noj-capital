@@ -1,11 +1,25 @@
 import { cookies } from "next/headers";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
-import { getSupabasePublishableOrAnonKey, getSupabaseUrl } from "./env";
+import {
+  getRawSupabaseUrlFromEnv,
+  getSupabasePublishableOrAnonKey,
+  normalizeSupabaseProjectUrl
+} from "./env";
 
 function getSupabaseEnv(): { url: string; publicKey: string } | null {
-  const url = getSupabaseUrl();
   const publicKey = getSupabasePublishableOrAnonKey();
-  if (!url || !publicKey) return null;
+  if (!publicKey) return null;
+
+  const raw = getRawSupabaseUrlFromEnv();
+  if (!raw) return null;
+
+  const url = normalizeSupabaseProjectUrl(raw);
+  if (!url) {
+    throw new Error(
+      "Malformed NEXT_PUBLIC_SUPABASE_URL (or SUPABASE_URL): use https://YOUR_PROJECT_REF.supabase.co with no trailing slash, no quotes, and no /auth/v1 or /rest/v1 path."
+    );
+  }
+
   return { url, publicKey };
 }
 

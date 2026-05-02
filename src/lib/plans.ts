@@ -29,3 +29,20 @@ export function canAccessMarketplace(plan: PlanTier): boolean {
 export function canAccessScoring(plan: PlanTier): boolean {
   return plan === "investor_ready" || plan === "growth";
 }
+
+export function canAccessDocumentVerification(plan: PlanTier): boolean {
+  return plan === "investor_ready" || plan === "growth";
+}
+
+export function planLabel(tier: PlanTier): string {
+  switch (tier) {
+    case "free":
+      return "Free";
+    case "investor_ready":
+      return "Investor-Ready";
+    case "growth":
+      return "Growth";
+    default:
+      return tier;
+  }
+}

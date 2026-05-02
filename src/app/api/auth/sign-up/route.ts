@@ -1,8 +1,9 @@
-import { NextResponse } from "next/server";
+import { type NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { createClient } from "@/lib/supabase/server";
+import { dashboardPathForRole } from "@/lib/auth-redirect";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isMissingDatabaseObjectError } from "@/lib/supabase-errors";
+import { createSupabaseAuthRouteClient } from "@/lib/supabase/auth-route-handler";
 import { parseJsonOrForm } from "@/lib/parse-json-or-form";
 
 const schema = z.object({
@@ -13,7 +14,7 @@ const schema = z.object({
   })
 });
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
   const raw = await parseJsonOrForm(request);
   const input = schema.safeParse({
     email: raw.email,
@@ -29,11 +30,14 @@ export async function POST(request: Request) {
     );
   }
 
-  let supabase;
-  try {
-    supabase = await createClient();
-  } catch {
-    return NextResponse.redirect(new URL("/auth/sign-up?notice=supabase_env", request.url));
+  const origin = request.nextUrl.origin;
+  const redirectTo = (pathname: string) => NextResponse.redirect(new URL(pathname, origin));
+
+  const destPath = dashboardPathForRole(input.data.role) ?? "/portal/founder";
+  const response = redirectTo(destPath);
+  const supabase = createSupabaseAuthRouteClient(request, response);
+  if (!supabase) {
+    return redirectTo("/auth/sign-up?notice=supabase_env");
   }
 
   const { data, error } = await supabase.auth.signUp({
@@ -45,21 +49,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: error?.message ?? "Sign-up failed." }, { status: 400 });
   }
 
-  /*
-   * Profile row must exist for dashboards. RLS policy `profiles_insert_own` requires
-   * auth.uid() = id, but right after signUp there is often no JWT yet (email confirmation
-   * enabled, or cookies not bound for the next call in the same handler). Bootstrap the
-   * row with the service role — only for the id returned by signUp.
-   */
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
   if (!serviceKey) {
-    return NextResponse.json(
-      {
-        error:
-          "Server is missing SUPABASE_SERVICE_ROLE_KEY. Add it to .env / Vercel so the initial profile row can be created after sign-up."
-      },
-      { status: 500 }
-    );
+    await supabase.auth.signOut();
+    response.headers.set("Location", new URL("/auth/sign-up?notice=service_role", origin).toString());
+    return response;
   }
 
   const admin = createAdminClient();
@@ -71,15 +65,16 @@ export async function POST(request: Request) {
 
   if (insertError) {
     if (isMissingDatabaseObjectError(insertError)) {
-      return NextResponse.redirect(new URL("/auth/sign-up?notice=database", request.url));
+      await supabase.auth.signOut();
+      response.headers.set("Location", new URL("/auth/sign-up?notice=database", origin).toString());
+      return response;
     }
-    /* Unique violation: profile row already exists (retry / trigger). */
     if (insertError.code !== "23505") {
+      await supabase.auth.signOut();
       return NextResponse.json({ error: insertError.message }, { status: 400 });
     }
   }
 
-  const nextPath =
-    input.data.role === "investor" ? "/dashboard/investor" : "/dashboard/founder";
-  return NextResponse.redirect(new URL(nextPath, request.url));
+  response.headers.set("Location", new URL(destPath, origin).toString());
+  return response;
 }

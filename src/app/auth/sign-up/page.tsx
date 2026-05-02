@@ -6,7 +6,9 @@ const notices: Record<string, string> = {
   database:
     "Create the database tables first (see supabase/FULL_SETUP.sql in the Supabase SQL editor). If sign-up partially succeeded, check Authentication → Users in Supabase.",
   supabase_env:
-    "Server is missing NEXT_PUBLIC_SUPABASE_URL or a public key (NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY or NEXT_PUBLIC_SUPABASE_ANON_KEY). Add them to .env.local and restart the dev server."
+    "Server is missing NEXT_PUBLIC_SUPABASE_URL or a public key (NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY or NEXT_PUBLIC_SUPABASE_ANON_KEY). Add them to .env.local and restart the dev server.",
+  service_role:
+    "Add SUPABASE_SERVICE_ROLE_KEY to .env.local so the server can create your profiles row after sign-up, then try again."
 };
 
 type Props = { searchParams: Promise<{ notice?: string }> };

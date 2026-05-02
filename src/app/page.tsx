@@ -124,7 +124,7 @@ export default function HomePage() {
           <GradientOrbs />
           <div className="relative mx-auto max-w-[1200px] text-center">
             <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#777169]">
-              Investor readiness · Mexico &amp; Latin America
+              {"Investor readiness · Mexico & Latin America"}
             </p>
             <h1 className="font-display mx-auto mt-6 max-w-4xl text-[clamp(2rem,6vw,4rem)] font-light leading-[1.05] tracking-[-0.04em] text-[#0c0a09]">
               Bringing capital alignment into focus.
@@ -226,7 +226,9 @@ export default function HomePage() {
                 aria-hidden
               />
               <blockquote className="relative font-display text-2xl font-light leading-snug tracking-tight text-[#0c0a09]">
-                “We stopped improvising the data room. Conversations moved to terms, not to missing PDFs.”
+                {
+                  '"We stopped improvising the data room. Conversations moved to terms, not to missing PDFs."'
+                }
               </blockquote>
               <p className="relative mt-6 text-[14px] text-[#777169]">Founder workspace</p>
             </div>

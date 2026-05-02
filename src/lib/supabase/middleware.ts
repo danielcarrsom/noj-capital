@@ -10,10 +10,18 @@ export async function updateSession(request: NextRequest) {
   const url = getSupabaseUrl();
   const key = getSupabasePublishableOrAnonKey();
   if (!url || !key) {
-    return { response: NextResponse.next({ request }), user: null as null };
+    return { response: NextResponse.next(), user: null as null };
   }
 
-  let supabaseResponse = NextResponse.next({ request });
+  /*
+   * Next.js 15 expects `request` to be `{ headers: Headers }`, not the raw NextRequest.
+   * Passing the wrong shape can throw during `handleMiddlewareField` (E119) and yield 500s.
+   */
+  let supabaseResponse = NextResponse.next({
+    request: {
+      headers: new Headers(request.headers)
+    }
+  });
 
   const supabase = createServerClient(url, key, {
     cookies: {
@@ -24,7 +32,11 @@ export async function updateSession(request: NextRequest) {
         cookiesToSet.forEach(({ name, value }) => {
           request.cookies.set(name, value);
         });
-        supabaseResponse = NextResponse.next({ request });
+        supabaseResponse = NextResponse.next({
+          request: {
+            headers: new Headers(request.headers)
+          }
+        });
         cookiesToSet.forEach(({ name, value, options }) => {
           supabaseResponse.cookies.set(name, value, options);
         });

@@ -6,7 +6,7 @@ export type StartupStage =
   | "seed"
   | "series_a"
   | "series_b_plus";
-export type InvestorType = "vc" | "accelerator" | "angel";
+export type InvestorType = "vc" | "accelerator" | "angel" | "family_office";
 
 export type DocumentStatus =
   | "pending"

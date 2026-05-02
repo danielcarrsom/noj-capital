@@ -1,24 +1,46 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { updateSession } from "@/lib/supabase/middleware";
 
-const protectedPrefixes = ["/dashboard"];
+const protectedPrefixes = ["/dashboard", "/portal", "/post-login"];
+
+/** Paths that must never touch Supabase in middleware (marketing + auth forms). */
+function isPublicWithoutSession(pathname: string): boolean {
+  if (pathname === "/") return true;
+  if (pathname.startsWith("/auth/")) return true;
+  const prefixes = ["/about", "/contact", "/pricing", "/finprep", "/landing-v2"];
+  return prefixes.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+}
 
 export async function middleware(request: NextRequest) {
-  const { response, user } = await updateSession(request);
+  try {
+    const pathname = request.nextUrl.pathname;
 
-  const isProtected = protectedPrefixes.some((prefix) =>
-    request.nextUrl.pathname.startsWith(prefix)
-  );
+    if (isPublicWithoutSession(pathname)) {
+      return NextResponse.next();
+    }
 
-  if (!isProtected) {
+    let session: Awaited<ReturnType<typeof updateSession>>;
+    try {
+      session = await updateSession(request);
+    } catch {
+      return NextResponse.next();
+    }
+    const { response, user } = session;
+
+    const isProtected = protectedPrefixes.some((prefix) => pathname.startsWith(prefix));
+
+    if (!isProtected) {
+      return response;
+    }
+
+    if (!user) {
+      return NextResponse.redirect(new URL("/auth/sign-in", request.url));
+    }
+
     return response;
+  } catch {
+    return NextResponse.next();
   }
-
-  if (!user) {
-    return NextResponse.redirect(new URL("/auth/sign-in", request.url));
-  }
-
-  return response;
 }
 
 export const config = {

@@ -30,6 +30,14 @@ export async function POST(request: Request) {
     metadata: { user_id: auth.user.id }
   });
 
+  const base = (() => {
+    const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+    if (configured) return configured.replace(/\/$/, "");
+    const vercel = process.env.VERCEL_URL?.trim();
+    if (vercel) return `https://${vercel.replace(/\/$/, "")}`;
+    return "http://localhost:3000";
+  })();
+
   const session = await stripe.checkout.sessions.create({
     mode: selected.mode,
     customer: customer.id,
@@ -45,8 +53,8 @@ export async function POST(request: Request) {
         quantity: 1
       }
     ],
-    success_url: "http://localhost:3000/dashboard/settings?status=success",
-    cancel_url: "http://localhost:3000/dashboard/settings?status=cancel"
+    success_url: `${base}/pricing?checkout=success`,
+    cancel_url: `${base}/pricing?checkout=cancel`
   });
 
   const supabase = await createClient();
