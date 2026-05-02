@@ -1,0 +1,25 @@
+/* Scoped light marketing surface — does not change global dark app shell */
+.landing-v2-root {
+  font-family: var(--font-landing-sans), ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: 0.01em;
+}
+
+.landing-v2-root .font-display {
+  font-family: var(--font-landing-display), "Times New Roman", serif;
+  font-weight: 300;
+}
+
+.landing-v2-root a.landing-link {
+  color: #0c0a09;
+  transition: color 0.15s ease;
+}
+
+.landing-v2-root a.landing-link:hover {
+  color: #292524;
+}
+
+.landing-v2-root .orb-bloom {
+  filter: blur(64px);
+  opacity: 0.45;
+  pointer-events: none;
+}
