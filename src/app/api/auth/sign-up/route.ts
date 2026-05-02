@@ -2,23 +2,30 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { isMissingDatabaseObjectError } from "@/lib/supabase-errors";
+import { parseJsonOrForm } from "@/lib/parse-json-or-form";
 
 const schema = z.object({
-  email: z.string().email(),
-  password: z.string().min(8),
-  role: z.enum(["founder", "investor"])
+  email: z.string().trim().min(1, "Email is required.").email("Enter a valid email."),
+  password: z.string().min(8, "Password must be at least 8 characters."),
+  role: z.enum(["founder", "investor"], {
+    errorMap: () => ({ message: "Choose Founder or Investor." })
+  })
 });
 
 export async function POST(request: Request) {
-  const formData = await request.formData();
+  const raw = await parseJsonOrForm(request);
   const input = schema.safeParse({
-    email: formData.get("email"),
-    password: formData.get("password"),
-    role: formData.get("role")
+    email: raw.email,
+    password: raw.password,
+    role: raw.role
   });
 
   if (!input.success) {
-    return NextResponse.json({ error: "Invalid form fields." }, { status: 400 });
+    const fieldErrors = input.error.flatten().fieldErrors;
+    return NextResponse.json(
+      { error: "Invalid form fields.", fieldErrors },
+      { status: 400 }
+    );
   }
 
   let supabase;

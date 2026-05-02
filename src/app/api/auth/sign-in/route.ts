@@ -2,21 +2,25 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { isMissingDatabaseObjectError } from "@/lib/supabase-errors";
+import { parseJsonOrForm } from "@/lib/parse-json-or-form";
 
 const schema = z.object({
-  email: z.string().email(),
-  password: z.string().min(8)
+  email: z.string().trim().min(1, "Email is required.").email("Enter a valid email."),
+  password: z.string().min(8, "Password must be at least 8 characters.")
 });
 
 export async function POST(request: Request) {
-  const formData = await request.formData();
+  const raw = await parseJsonOrForm(request);
   const input = schema.safeParse({
-    email: formData.get("email"),
-    password: formData.get("password")
+    email: raw.email,
+    password: raw.password
   });
 
   if (!input.success) {
-    return NextResponse.json({ error: "Invalid credentials input." }, { status: 400 });
+    return NextResponse.json(
+      { error: "Invalid credentials input.", fieldErrors: input.error.flatten().fieldErrors },
+      { status: 400 }
+    );
   }
 
   let supabase;
