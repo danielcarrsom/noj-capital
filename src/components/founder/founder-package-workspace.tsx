@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
-import { requiredDocumentTypes } from "@/lib/founder";
+import { requiredDocumentTypes } from "@/lib/founder-constants";
 
 type Pkg = { id: string; status: string; readiness_score: number };
 type Doc = { id: string; document_type: string; status: string; storage_path: string };

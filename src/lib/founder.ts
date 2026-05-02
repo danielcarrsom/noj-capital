@@ -1,6 +1,8 @@
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
+export { requiredDocumentTypes } from "./founder-constants";
+
 export async function requireUser() {
   const supabase = await createClient();
   const { data, error } = await supabase.auth.getUser();
@@ -41,15 +43,3 @@ export async function requireAdminScopes(required: string[]) {
   return auth;
 }
 
-export const requiredDocumentTypes = [
-  "incorporation_documents",
-  "roc_certificate",
-  "financial_statements",
-  "cap_table",
-  "bank_statements",
-  "business_plan",
-  "tax_returns",
-  "legal_contracts",
-  "governance_documents",
-  "pitch_deck"
-];
