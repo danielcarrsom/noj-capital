@@ -3,9 +3,10 @@ import { EB_Garamond, Inter } from "next/font/google";
 import type { ReactNode } from "react";
 import "./landing-v2.css";
 
+/* Google ships EB Garamond as variable in next/font — use CSS font-weight 300 on `.font-display`. */
 const display = EB_Garamond({
   subsets: ["latin"],
-  weight: ["300", "400"],
+  weight: "variable",
   variable: "--font-landing-display",
   display: "swap"
 });

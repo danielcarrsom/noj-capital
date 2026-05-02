@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { isMissingDatabaseObjectError } from "@/lib/supabase-errors";
 import { parseJsonOrForm } from "@/lib/parse-json-or-form";
 
@@ -44,7 +45,25 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: error?.message ?? "Sign-up failed." }, { status: 400 });
   }
 
-  const { error: insertError } = await supabase.from("profiles").insert({
+  /*
+   * Profile row must exist for dashboards. RLS policy `profiles_insert_own` requires
+   * auth.uid() = id, but right after signUp there is often no JWT yet (email confirmation
+   * enabled, or cookies not bound for the next call in the same handler). Bootstrap the
+   * row with the service role — only for the id returned by signUp.
+   */
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  if (!serviceKey) {
+    return NextResponse.json(
+      {
+        error:
+          "Server is missing SUPABASE_SERVICE_ROLE_KEY. Add it to .env / Vercel so the initial profile row can be created after sign-up."
+      },
+      { status: 500 }
+    );
+  }
+
+  const admin = createAdminClient();
+  const { error: insertError } = await admin.from("profiles").insert({
     id: data.user.id,
     role: input.data.role,
     plan_tier: "free"
@@ -54,7 +73,10 @@ export async function POST(request: Request) {
     if (isMissingDatabaseObjectError(insertError)) {
       return NextResponse.redirect(new URL("/auth/sign-up?notice=database", request.url));
     }
-    return NextResponse.json({ error: insertError.message }, { status: 400 });
+    /* Unique violation: profile row already exists (retry / trigger). */
+    if (insertError.code !== "23505") {
+      return NextResponse.json({ error: insertError.message }, { status: 400 });
+    }
   }
 
   const nextPath =
