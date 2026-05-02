@@ -1,0 +1,25 @@
+/* Light marketing homepage — scoped so `globals.css` dark shell stays for app routes */
+.marketing-root {
+  font-family: var(--font-marketing-sans), ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: 0.01em;
+}
+
+.marketing-root .font-display {
+  font-family: var(--font-marketing-display), "Times New Roman", serif;
+  font-weight: 300;
+}
+
+.marketing-root a.marketing-link {
+  color: #0c0a09;
+  transition: color 0.15s ease;
+}
+
+.marketing-root a.marketing-link:hover {
+  color: #292524;
+}
+
+.marketing-root .orb-bloom {
+  filter: blur(64px);
+  opacity: 0.45;
+  pointer-events: none;
+}
