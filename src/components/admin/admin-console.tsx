@@ -1,0 +1,445 @@
+"use client";
+
+import { FormEvent, useState } from "react";
+
+type FinprepResource = { id: string; title: string; category: string; published: boolean };
+type ReviewDocument = { id: string; document_type: string; status: string; founder_id: string };
+type ReviewPackage = { id: string; founder_id: string; status: string; readiness_score: number };
+type Profile = { id: string; role: string; plan_tier: string };
+type AdminScope = { user_id: string; scopes: string[] };
+type Audit = { id: string; action: string; target_type: string; target_id: string | null };
+type Analytics = {
+  pipeline: {
+    founders: number;
+    investors: number;
+    total_packages: number;
+    active_packages: number;
+    ready_packages: number;
+    shared_packages: number;
+    high_readiness_packages: number;
+  };
+  review: {
+    total_documents: number;
+    under_review_documents: number;
+    action_required_documents: number;
+    avg_review_age_hours: number;
+    sla_buckets: { lt24h: number; h24to72: number; gt72h: number };
+  };
+  conversion: {
+    sent_shares: number;
+    viewed_shares: number;
+    interested_shares: number;
+    share_view_rate: number;
+    interest_rate: number;
+  };
+  billing: {
+    completed_payments: number;
+    one_time_revenue_cents: number;
+    mrr_cents: number;
+    plans: { free: number; investor_ready: number; growth: number };
+  };
+  trend_14d: Array<{ date: string; interactions: number; shares: number }>;
+};
+
+export function AdminConsole() {
+  const [resources, setResources] = useState<FinprepResource[]>([]);
+  const [documents, setDocuments] = useState<ReviewDocument[]>([]);
+  const [packages, setPackages] = useState<ReviewPackage[]>([]);
+  const [users, setUsers] = useState<Profile[]>([]);
+  const [scopes, setScopes] = useState<AdminScope[]>([]);
+  const [auditLogs, setAuditLogs] = useState<Audit[]>([]);
+  const [analytics, setAnalytics] = useState<Analytics | null>(null);
+  const [auditActionFilter, setAuditActionFilter] = useState("");
+  const [auditTargetFilter, setAuditTargetFilter] = useState("");
+  const [auditActorFilter, setAuditActorFilter] = useState("");
+  const [bulkDocumentIds, setBulkDocumentIds] = useState("");
+  const [bulkPackageIds, setBulkPackageIds] = useState("");
+  const [scopeUserId, setScopeUserId] = useState("");
+  const [scopeText, setScopeText] = useState("review_admin");
+  const [message, setMessage] = useState("");
+
+  async function loadAll() {
+    const [r, d, p, u, s, a, metrics] = await Promise.all([
+      fetch("/api/admin/finprep/resources").then((x) => x.json()),
+      fetch("/api/admin/documents/review").then((x) => x.json()),
+      fetch("/api/admin/packages/review").then((x) => x.json()),
+      fetch("/api/admin/users").then((x) => x.json()),
+      fetch("/api/admin/scopes").then((x) => x.json()),
+      fetch("/api/admin/audit").then((x) => x.json()),
+      fetch("/api/admin/analytics").then((x) => x.json())
+    ]);
+    setResources(r.data ?? []);
+    setDocuments(d.data ?? []);
+    setPackages(p.data ?? []);
+    setUsers(u.data ?? []);
+    setScopes(s.data ?? []);
+    setAuditLogs(a.data ?? []);
+    setAnalytics(metrics.data ?? null);
+  }
+
+  async function loadAuditFiltered() {
+    const params = new URLSearchParams();
+    if (auditActionFilter) params.set("action", auditActionFilter);
+    if (auditTargetFilter) params.set("target_type", auditTargetFilter);
+    if (auditActorFilter) params.set("actor_user_id", auditActorFilter);
+    const q = params.toString();
+    const res = await fetch(`/api/admin/audit${q ? `?${q}` : ""}`);
+    const json = await res.json();
+    setAuditLogs(json.data ?? []);
+    setMessage("Applied audit filters.");
+  }
+
+  function exportAuditCsv() {
+    const params = new URLSearchParams();
+    if (auditActionFilter) params.set("action", auditActionFilter);
+    if (auditTargetFilter) params.set("target_type", auditTargetFilter);
+    if (auditActorFilter) params.set("actor_user_id", auditActorFilter);
+    const q = params.toString();
+    window.open(`/api/admin/audit/export${q ? `?${q}` : ""}`, "_blank");
+  }
+
+  async function addResource(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    const payload = {
+      category: String(fd.get("category") ?? ""),
+      title: String(fd.get("title") ?? ""),
+      description: String(fd.get("description") ?? ""),
+      content_link: String(fd.get("content_link") ?? ""),
+      difficulty: String(fd.get("difficulty") ?? "beginner"),
+      resource_type: String(fd.get("resource_type") ?? "article"),
+      tags: String(fd.get("tags") ?? "")
+        .split(",")
+        .map((v) => v.trim())
+        .filter(Boolean),
+      published: true
+    };
+    const res = await fetch("/api/admin/finprep/resources", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    if (res.ok) {
+      setMessage("FINPREP resource created.");
+      await loadAll();
+      e.currentTarget.reset();
+    } else {
+      setMessage("Failed to create resource.");
+    }
+  }
+
+  async function patchDocument(documentId: string, status: string) {
+    const res = await fetch("/api/admin/documents/review", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ document_id: documentId, status })
+    });
+    setMessage(res.ok ? "Document status updated." : "Failed to update document.");
+    if (res.ok) await loadAll();
+  }
+
+  async function patchPackage(packageId: string, status: string) {
+    const res = await fetch("/api/admin/packages/review", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ package_id: packageId, status })
+    });
+    setMessage(res.ok ? "Package status updated." : "Failed to update package.");
+    if (res.ok) await loadAll();
+  }
+
+  async function patchUser(userId: string, role: string, plan_tier: string) {
+    const res = await fetch("/api/admin/users", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ user_id: userId, role, plan_tier })
+    });
+    setMessage(res.ok ? "User profile updated." : "Failed to update user.");
+    if (res.ok) await loadAll();
+  }
+
+  async function patchScopes(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const parsedScopes = scopeText
+      .split(",")
+      .map((x) => x.trim())
+      .filter(Boolean);
+    const res = await fetch("/api/admin/scopes", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ user_id: scopeUserId, scopes: parsedScopes })
+    });
+    setMessage(res.ok ? "Admin scopes updated." : "Failed to update admin scopes.");
+    if (res.ok) {
+      setScopeUserId("");
+      await loadAll();
+    }
+  }
+
+  async function bulkPatchDocuments(status: string) {
+    const document_ids = bulkDocumentIds
+      .split(",")
+      .map((x) => x.trim())
+      .filter(Boolean);
+    if (document_ids.length === 0) return setMessage("Add document IDs for bulk update.");
+    const res = await fetch("/api/admin/documents/review/bulk", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ document_ids, status })
+    });
+    setMessage(res.ok ? "Bulk document update applied." : "Bulk document update failed.");
+    if (res.ok) await loadAll();
+  }
+
+  async function bulkPatchPackages(status: string) {
+    const package_ids = bulkPackageIds
+      .split(",")
+      .map((x) => x.trim())
+      .filter(Boolean);
+    if (package_ids.length === 0) return setMessage("Add package IDs for bulk update.");
+    const res = await fetch("/api/admin/packages/review/bulk", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ package_ids, status })
+    });
+    setMessage(res.ok ? "Bulk package update applied." : "Bulk package update failed.");
+    if (res.ok) await loadAll();
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="rounded-xl border border-zinc-800 bg-soft p-4">
+        <button className="rounded border border-zinc-700 px-3 py-2" onClick={loadAll}>
+          Load Admin Data
+        </button>
+      </div>
+
+      <div className="grid gap-4 md:grid-cols-2">
+        <div className="rounded-xl border border-zinc-800 bg-soft p-4">
+          <h2 className="mb-2 text-lg font-semibold">Pipeline Analytics</h2>
+          {analytics ? (
+            <div className="space-y-1 text-sm text-zinc-300">
+              <p>Founders: {analytics.pipeline.founders}</p>
+              <p>Investors: {analytics.pipeline.investors}</p>
+              <p>Total packages: {analytics.pipeline.total_packages}</p>
+              <p>Ready/shared packages: {analytics.pipeline.ready_packages}</p>
+              <p>High-readiness (80+): {analytics.pipeline.high_readiness_packages}</p>
+            </div>
+          ) : (
+            <p className="text-sm text-zinc-500">Load data to view analytics.</p>
+          )}
+        </div>
+        <div className="rounded-xl border border-zinc-800 bg-soft p-4">
+          <h2 className="mb-2 text-lg font-semibold">Review SLA</h2>
+          {analytics ? (
+            <div className="space-y-1 text-sm text-zinc-300">
+              <p>Under review docs: {analytics.review.under_review_documents}</p>
+              <p>Action required docs: {analytics.review.action_required_documents}</p>
+              <p>Avg review age (hours): {analytics.review.avg_review_age_hours}</p>
+              <p>
+                SLA buckets: &lt;24h {analytics.review.sla_buckets.lt24h} | 24-72h{" "}
+                {analytics.review.sla_buckets.h24to72} | &gt;72h{" "}
+                {analytics.review.sla_buckets.gt72h}
+              </p>
+            </div>
+          ) : (
+            <p className="text-sm text-zinc-500">Load data to view analytics.</p>
+          )}
+        </div>
+        <div className="rounded-xl border border-zinc-800 bg-soft p-4">
+          <h2 className="mb-2 text-lg font-semibold">Conversion</h2>
+          {analytics ? (
+            <div className="space-y-1 text-sm text-zinc-300">
+              <p>Sent shares: {analytics.conversion.sent_shares}</p>
+              <p>Viewed shares: {analytics.conversion.viewed_shares}</p>
+              <p>Interested shares: {analytics.conversion.interested_shares}</p>
+              <p>View rate: {analytics.conversion.share_view_rate}%</p>
+              <p>Interest rate: {analytics.conversion.interest_rate}%</p>
+            </div>
+          ) : (
+            <p className="text-sm text-zinc-500">Load data to view analytics.</p>
+          )}
+        </div>
+        <div className="rounded-xl border border-zinc-800 bg-soft p-4">
+          <h2 className="mb-2 text-lg font-semibold">Billing Metrics</h2>
+          {analytics ? (
+            <div className="space-y-1 text-sm text-zinc-300">
+              <p>Completed payments: {analytics.billing.completed_payments}</p>
+              <p>One-time revenue: ${(analytics.billing.one_time_revenue_cents / 100).toFixed(2)}</p>
+              <p>MRR: ${(analytics.billing.mrr_cents / 100).toFixed(2)}</p>
+              <p>
+                Plans: Free {analytics.billing.plans.free} | Investor-ready{" "}
+                {analytics.billing.plans.investor_ready} | Growth{" "}
+                {analytics.billing.plans.growth}
+              </p>
+            </div>
+          ) : (
+            <p className="text-sm text-zinc-500">Load data to view analytics.</p>
+          )}
+        </div>
+      </div>
+
+      <form onSubmit={addResource} className="grid gap-2 rounded-xl border border-zinc-800 bg-soft p-4 md:grid-cols-2">
+        <h2 className="md:col-span-2 text-lg font-semibold">FINPREP Resource CRUD</h2>
+        <input name="category" placeholder="Category" className="rounded border border-zinc-700 bg-transparent p-2" required />
+        <input name="title" placeholder="Title" className="rounded border border-zinc-700 bg-transparent p-2" required />
+        <input name="content_link" placeholder="Content URL" className="rounded border border-zinc-700 bg-transparent p-2" required />
+        <input name="difficulty" placeholder="Difficulty" className="rounded border border-zinc-700 bg-transparent p-2" />
+        <input name="resource_type" placeholder="article or video" className="rounded border border-zinc-700 bg-transparent p-2" />
+        <input name="tags" placeholder="tag1, tag2" className="rounded border border-zinc-700 bg-transparent p-2" />
+        <textarea name="description" placeholder="Description" className="rounded border border-zinc-700 bg-transparent p-2 md:col-span-2" />
+        <button className="rounded bg-white px-4 py-2 text-black md:col-span-2">Create Resource</button>
+        <div className="md:col-span-2 text-xs text-zinc-400">
+          Existing resources: {resources.length}
+        </div>
+      </form>
+
+      <div className="rounded-xl border border-zinc-800 bg-soft p-4">
+        <h2 className="mb-2 text-lg font-semibold">Document Review Queue</h2>
+        <div className="mb-3 space-y-2">
+          <input
+            value={bulkDocumentIds}
+            onChange={(e) => setBulkDocumentIds(e.target.value)}
+            placeholder="Bulk document IDs (comma separated UUIDs)"
+            className="w-full rounded border border-zinc-700 bg-transparent p-2 text-sm"
+          />
+          <div className="flex gap-2">
+            <button className="rounded border border-zinc-700 px-2 py-1" onClick={() => bulkPatchDocuments("under_review")}>Bulk Under Review</button>
+            <button className="rounded border border-zinc-700 px-2 py-1" onClick={() => bulkPatchDocuments("verified")}>Bulk Verify</button>
+            <button className="rounded border border-zinc-700 px-2 py-1" onClick={() => bulkPatchDocuments("action_required")}>Bulk Action Required</button>
+          </div>
+        </div>
+        <div className="space-y-2 text-sm">
+          {documents.slice(0, 20).map((doc) => (
+            <div key={doc.id} className="flex flex-wrap items-center gap-2 rounded border border-zinc-800 p-2">
+              <span>{doc.document_type}</span>
+              <span className="text-zinc-400">{doc.status}</span>
+              <button className="rounded border border-zinc-700 px-2 py-1" onClick={() => patchDocument(doc.id, "under_review")}>Under Review</button>
+              <button className="rounded border border-zinc-700 px-2 py-1" onClick={() => patchDocument(doc.id, "verified")}>Verify</button>
+              <button className="rounded border border-zinc-700 px-2 py-1" onClick={() => patchDocument(doc.id, "action_required")}>Action Required</button>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="rounded-xl border border-zinc-800 bg-soft p-4">
+        <h2 className="mb-2 text-lg font-semibold">Package Review Queue</h2>
+        <div className="mb-3 space-y-2">
+          <input
+            value={bulkPackageIds}
+            onChange={(e) => setBulkPackageIds(e.target.value)}
+            placeholder="Bulk package IDs (comma separated UUIDs)"
+            className="w-full rounded border border-zinc-700 bg-transparent p-2 text-sm"
+          />
+          <div className="flex gap-2">
+            <button className="rounded border border-zinc-700 px-2 py-1" onClick={() => bulkPatchPackages("under_review")}>Bulk Under Review</button>
+            <button className="rounded border border-zinc-700 px-2 py-1" onClick={() => bulkPatchPackages("ready")}>Bulk Ready</button>
+            <button className="rounded border border-zinc-700 px-2 py-1" onClick={() => bulkPatchPackages("shared")}>Bulk Shared</button>
+          </div>
+        </div>
+        <div className="space-y-2 text-sm">
+          {packages.slice(0, 20).map((pkg) => (
+            <div key={pkg.id} className="flex flex-wrap items-center gap-2 rounded border border-zinc-800 p-2">
+              <span>{pkg.id.slice(0, 8)}</span>
+              <span className="text-zinc-400">{pkg.status}</span>
+              <span className="text-zinc-500">score {pkg.readiness_score}</span>
+              <button className="rounded border border-zinc-700 px-2 py-1" onClick={() => patchPackage(pkg.id, "under_review")}>Under Review</button>
+              <button className="rounded border border-zinc-700 px-2 py-1" onClick={() => patchPackage(pkg.id, "ready")}>Ready</button>
+              <button className="rounded border border-zinc-700 px-2 py-1" onClick={() => patchPackage(pkg.id, "shared")}>Shared</button>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="rounded-xl border border-zinc-800 bg-soft p-4">
+        <h2 className="mb-2 text-lg font-semibold">User Role/Plan Moderation</h2>
+        <div className="space-y-2 text-sm">
+          {users.slice(0, 20).map((u) => (
+            <div key={u.id} className="flex flex-wrap items-center gap-2 rounded border border-zinc-800 p-2">
+              <span>{u.id.slice(0, 8)}</span>
+              <select
+                defaultValue={u.role}
+                className="rounded border border-zinc-700 bg-transparent p-1"
+                onChange={(e) => patchUser(u.id, e.target.value, u.plan_tier)}
+              >
+                <option value="founder">founder</option>
+                <option value="investor">investor</option>
+                <option value="admin">admin</option>
+              </select>
+              <select
+                defaultValue={u.plan_tier}
+                className="rounded border border-zinc-700 bg-transparent p-1"
+                onChange={(e) => patchUser(u.id, u.role, e.target.value)}
+              >
+                <option value="free">free</option>
+                <option value="investor_ready">investor_ready</option>
+                <option value="growth">growth</option>
+              </select>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <form onSubmit={patchScopes} className="rounded-xl border border-zinc-800 bg-soft p-4 space-y-2">
+        <h2 className="text-lg font-semibold">Scoped Admin Permissions</h2>
+        <input
+          value={scopeUserId}
+          onChange={(e) => setScopeUserId(e.target.value)}
+          placeholder="Admin user UUID"
+          className="w-full rounded border border-zinc-700 bg-transparent p-2"
+          required
+        />
+        <input
+          value={scopeText}
+          onChange={(e) => setScopeText(e.target.value)}
+          placeholder="Scopes: super_admin, content_admin, review_admin, user_admin, billing_admin"
+          className="w-full rounded border border-zinc-700 bg-transparent p-2"
+          required
+        />
+        <button className="rounded border border-zinc-700 px-3 py-2">Update Scopes</button>
+        <div className="text-xs text-zinc-500">Configured scope rows: {scopes.length}</div>
+      </form>
+
+      <div className="rounded-xl border border-zinc-800 bg-soft p-4">
+        <h2 className="mb-2 text-lg font-semibold">Admin Audit History</h2>
+        <div className="mb-3 grid gap-2 md:grid-cols-4">
+          <input
+            value={auditActionFilter}
+            onChange={(e) => setAuditActionFilter(e.target.value)}
+            placeholder="Filter action"
+            className="rounded border border-zinc-700 bg-transparent p-2 text-sm"
+          />
+          <input
+            value={auditTargetFilter}
+            onChange={(e) => setAuditTargetFilter(e.target.value)}
+            placeholder="Filter target_type"
+            className="rounded border border-zinc-700 bg-transparent p-2 text-sm"
+          />
+          <input
+            value={auditActorFilter}
+            onChange={(e) => setAuditActorFilter(e.target.value)}
+            placeholder="Filter actor_user_id"
+            className="rounded border border-zinc-700 bg-transparent p-2 text-sm"
+          />
+          <div className="flex gap-2">
+            <button className="rounded border border-zinc-700 px-2 py-1" onClick={loadAuditFiltered}>
+              Apply
+            </button>
+            <button className="rounded border border-zinc-700 px-2 py-1" onClick={exportAuditCsv}>
+              Export CSV
+            </button>
+          </div>
+        </div>
+        <div className="space-y-2 text-sm">
+          {auditLogs.slice(0, 30).map((log) => (
+            <p key={log.id}>
+              {log.action} - {log.target_type} {log.target_id ? `(${log.target_id})` : ""}
+            </p>
+          ))}
+        </div>
+      </div>
+
+      {message ? <p className="text-sm text-zinc-400">{message}</p> : null}
+    </div>
+  );
+}
