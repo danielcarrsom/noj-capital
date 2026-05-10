@@ -4,6 +4,8 @@ import { Card } from "@/components/ui/card";
 import { signInAction } from "./actions";
 
 const notices: Record<string, string> = {
+  password_reset:
+    "Your password was updated. Sign in with your email and the new password you chose.",
   database:
     "Supabase Auth succeeded but the app database is not ready yet. Run the SQL in supabase/FULL_SETUP.sql in the Supabase SQL editor, then sign in again.",
   supabase_env:
@@ -29,6 +31,7 @@ export default async function SignInPage({ searchParams }: Props) {
   const { notice, error } = await searchParams;
   const noticeMessage = notice ? notices[notice] ?? null : null;
   const errorMessage = safeDecode(error);
+  const noticeIsSuccess = notice === "password_reset";
 
   return (
     <main>
@@ -36,7 +39,13 @@ export default async function SignInPage({ searchParams }: Props) {
       <section className="mx-auto max-w-xl px-6 py-16">
         <Card title="Login">
           {noticeMessage ? (
-            <p className="mb-4 rounded border border-amber-900/50 bg-amber-950/30 p-3 text-sm text-amber-100">
+            <p
+              className={
+                noticeIsSuccess
+                  ? "mb-4 rounded border border-zinc-600 bg-zinc-950 p-3 text-sm text-zinc-100"
+                  : "mb-4 rounded border border-amber-900/50 bg-amber-950/30 p-3 text-sm text-amber-100"
+              }
+            >
               {noticeMessage}
             </p>
           ) : null}
@@ -60,6 +69,14 @@ export default async function SignInPage({ searchParams }: Props) {
               placeholder="Password"
               className="w-full rounded border border-zinc-700 bg-transparent p-2"
             />
+            <div className="flex justify-end">
+              <Link
+                href="/auth/forgot-password"
+                className="text-sm text-zinc-400 underline underline-offset-2 hover:text-white"
+              >
+                Forgot password?
+              </Link>
+            </div>
             <button type="submit" className="rounded bg-white px-4 py-2 text-black">
               Sign In
             </button>

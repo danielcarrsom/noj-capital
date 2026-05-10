@@ -16,6 +16,10 @@ export function CheckoutButtons() {
         body: JSON.stringify({ plan })
       });
       const json = await res.json().catch(() => ({}));
+      if (res.status === 401) {
+        window.location.href = "/auth/sign-in";
+        return;
+      }
       if (!res.ok) {
         setMsg(json.error ?? "Checkout failed");
         setBusy(null);
@@ -54,8 +58,7 @@ export function CheckoutButtons() {
         </button>
       </div>
       <p className="text-xs text-zinc-500">
-        Growth checkout starts the $30/mo subscription after Stripe onboarding. Run <code className="text-zinc-400">phase9.sql</code> on
-        Supabase for extended investor fields.
+        Growth checkout charges a $200 activation plus $30/month (Stripe Checkout). Sign in is required before checkout.
       </p>
     </div>
   );

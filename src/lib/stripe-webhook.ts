@@ -1,0 +1,81 @@
+import { NextResponse } from "next/server";
+import type Stripe from "stripe";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { getStripe } from "@/lib/stripe-server";
+
+function normalizePlanTier(raw: string | undefined | null): "investor_ready" | "growth" | null {
+  if (raw === "investor_ready" || raw === "growth") return raw;
+  return null;
+}
+
+export async function handleStripeWebhook(request: Request): Promise<Response> {
+  if (!process.env.STRIPE_SECRET_KEY?.trim()) {
+    return NextResponse.json({ error: "Payments are not configured." }, { status: 503 });
+  }
+
+  const stripe = getStripe();
+
+  const signature = request.headers.get("stripe-signature");
+  if (!signature || !process.env.STRIPE_WEBHOOK_SECRET) {
+    return NextResponse.json({ error: "Missing webhook configuration." }, { status: 400 });
+  }
+
+  const body = await request.text();
+  let event: Stripe.Event;
+  try {
+    event = stripe.webhooks.constructEvent(body, signature, process.env.STRIPE_WEBHOOK_SECRET);
+  } catch {
+    return NextResponse.json({ error: "Invalid signature." }, { status: 400 });
+  }
+
+  const supabase = createAdminClient();
+
+  if (event.type === "checkout.session.completed") {
+    const session = event.data.object as Stripe.Checkout.Session;
+    if (session.payment_status === "paid") {
+      const userId = session.metadata?.user_id;
+      const planTier = normalizePlanTier(session.metadata?.plan_tier);
+      if (userId && planTier) {
+        await supabase
+          .from("profiles")
+          .update({ plan_tier: planTier, updated_at: new Date().toISOString() })
+          .eq("id", userId);
+
+        await supabase
+          .from("payments")
+          .update({
+            status: "completed",
+            stripe_subscription_id:
+              typeof session.subscription === "string" ? session.subscription : null,
+            stripe_payment_intent_id:
+              typeof session.payment_intent === "string" ? session.payment_intent : null,
+            updated_at: new Date().toISOString()
+          })
+          .eq("stripe_checkout_session_id", session.id);
+      }
+    }
+  }
+
+  if (event.type === "customer.subscription.deleted") {
+    const subscription = event.data.object as Stripe.Subscription;
+    const customerId =
+      typeof subscription.customer === "string" ? subscription.customer : null;
+    if (customerId) {
+      const { data: payment } = await supabase
+        .from("payments")
+        .select("user_id")
+        .eq("stripe_customer_id", customerId)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (payment?.user_id) {
+        await supabase
+          .from("profiles")
+          .update({ plan_tier: "investor_ready", updated_at: new Date().toISOString() })
+          .eq("id", payment.user_id);
+      }
+    }
+  }
+
+  return NextResponse.json({ received: true });
+}
