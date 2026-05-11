@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { requireUserRole } from "@/lib/founder";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { canInvestorUseProDealTools, coercePlanTier } from "@/lib/plans";
-import type { PlanTier } from "@/lib/types";
+import type { PlanTier, UserRole } from "@/lib/types";
 
 function redactFounder(row: Record<string, unknown>): Record<string, unknown> {
   return {
@@ -21,7 +21,7 @@ export async function GET() {
 
   const plan =
     coercePlanTier(auth.profile.plan_tier as string, "investor") ?? ("free_investor" as PlanTier);
-  const pro = canInvestorUseProDealTools(plan, auth.profile.role as string);
+  const pro = canInvestorUseProDealTools(plan, auth.profile.role as UserRole);
 
   const admin = createAdminClient();
 

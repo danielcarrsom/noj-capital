@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireUserRole } from "@/lib/founder";
 import { canFounderAccessMarketplace, coercePlanTier } from "@/lib/plans";
-import type { PlanTier } from "@/lib/types";
+import type { PlanTier, UserRole } from "@/lib/types";
 
 const permissionEnum = z.enum(["summary_only", "documents_view", "documents_download"]);
 
@@ -37,7 +37,7 @@ export async function POST(request: Request) {
   if (!auth) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const plan =
     coercePlanTier(auth.profile.plan_tier as string, "founder") ?? ("free_founder" as PlanTier);
-  if (!canFounderAccessMarketplace(plan, auth.profile.role as string)) {
+  if (!canFounderAccessMarketplace(plan, auth.profile.role as UserRole)) {
     return NextResponse.json({ error: "Verified Founder plan required to share packages with investors." }, { status: 403 });
   }
   const parsed = schema.safeParse(await request.json());

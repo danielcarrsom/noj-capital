@@ -3,7 +3,7 @@ import { requireUserRole } from "@/lib/founder";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { assertPermission, getLatestActiveGrantForInvestor } from "@/lib/investor-package-access";
 import { canInvestorUseProDealTools, coercePlanTier } from "@/lib/plans";
-import type { PlanTier } from "@/lib/types";
+import type { PlanTier, UserRole } from "@/lib/types";
 
 export async function GET(
   _request: Request,
@@ -14,7 +14,7 @@ export async function GET(
 
   const plan =
     coercePlanTier(auth.profile.plan_tier as string, "investor") ?? ("free_investor" as PlanTier);
-  if (!canInvestorUseProDealTools(plan, auth.profile.role as string)) {
+  if (!canInvestorUseProDealTools(plan, auth.profile.role as UserRole)) {
     return NextResponse.json(
       { error: "Investor Pro unlocks AI summaries, detailed readiness analytics, and full package previews." },
       { status: 403 }

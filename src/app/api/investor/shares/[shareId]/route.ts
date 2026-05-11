@@ -3,7 +3,7 @@ import { z } from "zod";
 import { requireUserRole } from "@/lib/founder";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { canInvestorUseProDealTools, coercePlanTier } from "@/lib/plans";
-import type { PlanTier } from "@/lib/types";
+import type { PlanTier, UserRole } from "@/lib/types";
 
 const statusSchema = z.enum(["sent", "viewed", "interested", "declined", "contacted"]);
 
@@ -19,7 +19,7 @@ export async function PATCH(_request: Request, context: { params: Promise<{ shar
   const plan =
     coercePlanTier(auth.profile.plan_tier as string, "investor") ?? ("free_investor" as PlanTier);
   if (
-    !canInvestorUseProDealTools(plan, auth.profile.role as string) &&
+    !canInvestorUseProDealTools(plan, auth.profile.role as UserRole) &&
     (parsed.data.status === "interested" || parsed.data.status === "contacted")
   ) {
     return NextResponse.json(
