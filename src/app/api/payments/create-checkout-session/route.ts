@@ -1,83 +1,56 @@
 import { NextResponse } from "next/server";
 import type Stripe from "stripe";
 import { requireUser } from "@/lib/founder";
-import { createClient } from "@/lib/supabase/server";
 import { getStripe } from "@/lib/stripe-server";
+import { coercePlanTier, tierMeetsMinimum } from "@/lib/plans";
+import { siteBase } from "@/lib/site-base";
+import type { PlanTier, SubscriptionCheckoutPlan, UserRole } from "@/lib/types";
 
-type PlanKey = "investor_ready" | "growth";
+function lineItems(plan: SubscriptionCheckoutPlan): Stripe.Checkout.SessionCreateParams.LineItem[] {
+  const founderPrice = process.env.STRIPE_PRICE_VERIFIED_FOUNDER?.trim();
+  const investorPrice = process.env.STRIPE_PRICE_INVESTOR_PRO?.trim();
 
-function siteBase(): string {
-  const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim();
-  if (configured) return configured.replace(/\/$/, "");
-  const vercel = process.env.VERCEL_URL?.trim();
-  if (vercel) return `https://${vercel.replace(/\/$/, "")}`;
-  return "http://localhost:3000";
-}
-
-function lineItems(plan: PlanKey): Stripe.Checkout.SessionCreateParams.LineItem[] {
-  const investorReadyPriceId = process.env.STRIPE_PRICE_INVESTOR_READY?.trim();
-  const growthActivationPriceId = process.env.STRIPE_PRICE_GROWTH_ACTIVATION?.trim();
-  const growthMonthlyPriceId = process.env.STRIPE_PRICE_GROWTH_MONTHLY?.trim();
-
-  if (plan === "investor_ready") {
-    if (investorReadyPriceId) {
-      return [{ price: investorReadyPriceId, quantity: 1 }];
-    }
+  if (plan === "verified_founder") {
+    if (founderPrice) return [{ price: founderPrice, quantity: 1 }];
     return [
       {
         quantity: 1,
         price_data: {
           currency: "usd",
-          unit_amount: 20000,
+          unit_amount: 3900,
+          recurring: { interval: "month" },
           product_data: {
-            name: "Investor-Ready Package",
-            description: "$200 one-time Investor-Ready unlock."
+            name: "NOJ Capital — Verified Founder",
+            description: "$39/month — verification, NOJ Score, marketplace visibility."
           }
         }
       }
     ];
   }
 
-  if (growthActivationPriceId && growthMonthlyPriceId) {
-    return [
-      { price: growthActivationPriceId, quantity: 1 },
-      { price: growthMonthlyPriceId, quantity: 1 }
-    ];
-  }
-
+  if (investorPrice) return [{ price: investorPrice, quantity: 1 }];
   return [
     {
       quantity: 1,
       price_data: {
         currency: "usd",
-        unit_amount: 20000,
-        product_data: {
-          name: "Growth Subscription — activation",
-          description: "One-time $200 activation (included with Growth)."
-        }
-      }
-    },
-    {
-      quantity: 1,
-      price_data: {
-        currency: "usd",
-        unit_amount: 3000,
+        unit_amount: 9900,
         recurring: { interval: "month" },
         product_data: {
-          name: "Growth Subscription — monthly",
-          description: "$30/month after activation."
+          name: "NOJ Capital — Investor Pro",
+          description: "$99/month — advanced tools, messaging, analytics."
         }
       }
     }
   ];
 }
 
-function checkoutMode(plan: PlanKey): Stripe.Checkout.SessionCreateParams.Mode {
-  return plan === "investor_ready" ? "payment" : "subscription";
+function amountCents(plan: SubscriptionCheckoutPlan): number {
+  return plan === "verified_founder" ? 3900 : 9900;
 }
 
-function amountCentsForRow(plan: PlanKey): number {
-  return plan === "investor_ready" ? 20000 : 23000;
+function successPath(plan: SubscriptionCheckoutPlan): string {
+  return plan === "verified_founder" ? "/portal/founder?checkout=success" : "/portal/investor/deals?checkout=success";
 }
 
 export async function POST(request: Request) {
@@ -88,17 +61,37 @@ export async function POST(request: Request) {
   const auth = await requireUser();
   if (!auth) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const stripe = getStripe();
+  const { data: profile } = await auth.supabase.from("profiles").select("role,plan_tier").eq("id", auth.user.id).single();
+  if (!profile?.role) {
+    return NextResponse.json({ error: "Choose Founder or Investor before subscribing." }, { status: 400 });
+  }
 
+  const role = profile.role as UserRole;
   const body = await request.json().catch(() => ({}));
-  const plan = body.plan as PlanKey | undefined;
-  if (plan !== "investor_ready" && plan !== "growth") {
+  const plan = body.plan as SubscriptionCheckoutPlan | undefined;
+  if (plan !== "verified_founder" && plan !== "investor_pro") {
     return NextResponse.json({ error: "Invalid plan selected." }, { status: 400 });
   }
 
-  const supabase = await createClient();
+  // If the user's role doesn't match the plan, redirect them to their dashboard
+  // where they can upgrade from the correct account type.
+  const expectedRole = plan === "verified_founder" ? "founder" : "investor";
+  if (role !== expectedRole) {
+    const dashPath = role === "founder" ? "/portal/founder/package" : "/portal/investor";
+    return NextResponse.json({ redirectUrl: dashPath }, { status: 200 });
+  }
 
-  const { data: existingPayment } = await supabase
+  const current = coercePlanTier(profile.plan_tier as string, role);
+  const target: PlanTier = plan === "verified_founder" ? "verified_founder" : "investor_pro";
+  if (current && tierMeetsMinimum(role, current, target)) {
+    // Already on this plan — send them to their dashboard
+    const dashPath = role === "founder" ? "/portal/founder/package" : "/portal/investor";
+    return NextResponse.json({ redirectUrl: dashPath }, { status: 200 });
+  }
+
+  const stripe = getStripe();
+
+  const { data: existingPayment } = await auth.supabase
     .from("payments")
     .select("stripe_customer_id")
     .eq("user_id", auth.user.id)
@@ -117,30 +110,36 @@ export async function POST(request: Request) {
   }
 
   const base = siteBase();
+  const planTier: PlanTier = plan === "verified_founder" ? "verified_founder" : "investor_pro";
 
   const sessionParams: Stripe.Checkout.SessionCreateParams = {
-    mode: checkoutMode(plan),
+    mode: "subscription",
     customer: customerId,
-    metadata: { user_id: auth.user.id, plan_tier: plan },
+    metadata: {
+      user_id: auth.user.id,
+      plan_tier: planTier,
+      app_role: role
+    },
     line_items: lineItems(plan),
-    success_url: `${base}/portal/founder`,
-    cancel_url: `${base}/pricing`
+    success_url: `${base}${successPath(plan)}`,
+    cancel_url: `${base}/pricing`,
+    subscription_data: {
+      metadata: {
+        user_id: auth.user.id,
+        plan_tier: planTier,
+        app_role: role
+      }
+    }
   };
-
-  if (plan === "growth") {
-    sessionParams.subscription_data = {
-      metadata: { user_id: auth.user.id, plan_tier: plan }
-    };
-  }
 
   const session = await stripe.checkout.sessions.create(sessionParams);
 
-  await supabase.from("payments").insert({
+  await auth.supabase.from("payments").insert({
     user_id: auth.user.id,
     stripe_customer_id: customerId,
     stripe_checkout_session_id: session.id,
-    plan_tier: plan,
-    amount_cents: amountCentsForRow(plan),
+    plan_tier: planTier,
+    amount_cents: amountCents(plan),
     currency: "usd",
     status: "pending"
   });

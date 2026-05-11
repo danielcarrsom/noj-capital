@@ -88,16 +88,24 @@ export async function GET() {
 
   const completedPayments = payments.filter((p) => p.status === "completed");
   const mrr = completedPayments
-    .filter((p) => p.plan_tier === "growth")
+    .filter((p) => p.plan_tier === "verified_founder" || p.plan_tier === "investor_pro")
     .reduce((sum, p) => sum + Number(p.amount_cents ?? 0), 0);
   const oneTimeRevenue = completedPayments
-    .filter((p) => p.plan_tier === "investor_ready")
+    .filter(
+      (p) =>
+        !["verified_founder", "investor_pro", "free_founder", "free_investor", "institutional"].includes(
+          String(p.plan_tier)
+        )
+    )
     .reduce((sum, p) => sum + Number(p.amount_cents ?? 0), 0);
 
   const plans = {
-    free: profiles.filter((p) => p.plan_tier === "free").length,
-    investor_ready: profiles.filter((p) => p.plan_tier === "investor_ready").length,
-    growth: profiles.filter((p) => p.plan_tier === "growth").length
+    free_founder: profiles.filter((p) => p.plan_tier === "free_founder").length,
+    verified_founder: profiles.filter((p) => p.plan_tier === "verified_founder").length,
+    free_investor: profiles.filter((p) => p.plan_tier === "free_investor").length,
+    investor_pro: profiles.filter((p) => p.plan_tier === "investor_pro").length,
+    institutional: profiles.filter((p) => p.plan_tier === "institutional").length,
+    unset: profiles.filter((p) => !p.plan_tier).length
   };
 
   const trendMap = new Map<string, { date: string; interactions: number; shares: number }>();

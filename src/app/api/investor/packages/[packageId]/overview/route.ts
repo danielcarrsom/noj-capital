@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { requireUserRole } from "@/lib/founder";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { assertPermission, getLatestActiveGrantForInvestor } from "@/lib/investor-package-access";
+import { canInvestorUseProDealTools, coercePlanTier } from "@/lib/plans";
+import type { PlanTier } from "@/lib/types";
 
 export async function GET(
   _request: Request,
@@ -9,6 +11,16 @@ export async function GET(
 ) {
   const auth = await requireUserRole("investor");
   if (!auth) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const plan =
+    coercePlanTier(auth.profile.plan_tier as string, "investor") ?? ("free_investor" as PlanTier);
+  if (!canInvestorUseProDealTools(plan, auth.profile.role as string)) {
+    return NextResponse.json(
+      { error: "Investor Pro unlocks AI summaries, detailed readiness analytics, and full package previews." },
+      { status: 403 }
+    );
+  }
+
   const { packageId } = await params;
 
   const admin = createAdminClient();

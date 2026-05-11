@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { canInvestorUseProDealTools, coercePlanTier } from "@/lib/plans";
+import type { PlanTier } from "@/lib/types";
 
 const statusSchema = z.enum(["sent", "viewed", "interested", "declined", "contacted"]);
 
@@ -19,6 +21,22 @@ export async function PATCH(
   const parsed = z.object({ status: statusSchema }).safeParse(body);
   if (!parsed.success) {
     return NextResponse.json({ error: "Invalid status" }, { status: 400 });
+  }
+
+  const { data: profile } = await supabase.from("profiles").select("role,plan_tier").eq("id", user.id).maybeSingle();
+  const role = profile?.role as "founder" | "investor" | "admin" | undefined;
+  const plan =
+    coercePlanTier(profile?.plan_tier as string | undefined, role) ??
+    (role === "investor" ? ("free_investor" as PlanTier) : ("free_founder" as PlanTier));
+  if (
+    role === "investor" &&
+    !canInvestorUseProDealTools(plan, role) &&
+    (parsed.data.status === "interested" || parsed.data.status === "contacted")
+  ) {
+    return NextResponse.json(
+      { error: "Investor Pro required to signal interest or contact founders from matches." },
+      { status: 403 }
+    );
   }
 
   const { data: row, error: fetchErr } = await supabase

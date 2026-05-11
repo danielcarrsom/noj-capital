@@ -31,53 +31,50 @@ export default async function ForgotPasswordPage({ searchParams }: Props) {
   const sentOk = sent === "1";
 
   return (
-    <main>
+    <div className="marketing-root min-h-screen bg-canvas text-ink antialiased" style={{ colorScheme: "dark" }}>
       <SiteHeader />
-      <section className="mx-auto max-w-xl px-6 py-16">
-        <Card title="Forgot password">
-          {noticeMessage ? (
-            <p className="mb-4 rounded border border-amber-900/50 bg-amber-950/30 p-3 text-sm text-amber-100">
-              {noticeMessage}
-            </p>
-          ) : null}
-          {sentOk ? (
-            <p className="mb-4 rounded border border-zinc-600 bg-zinc-950 p-3 text-sm text-zinc-100">
-              If an account exists for that email, we sent a link to reset your password. Check your inbox and spam
-              folder.
-            </p>
-          ) : null}
-          {errorMessage ? (
-            <p className="mb-4 rounded border border-red-900/50 bg-red-950/30 p-3 text-sm text-red-100">{errorMessage}</p>
-          ) : null}
-          {!sentOk ? (
-            <form action={requestPasswordResetAction} className="space-y-4">
-              <input
-                name="email"
-                type="email"
-                required
-                autoComplete="email"
-                placeholder="Email"
-                className="w-full rounded border border-zinc-700 bg-transparent p-2 text-white placeholder:text-zinc-500"
-              />
-              <button type="submit" className="rounded bg-white px-4 py-2 text-black">
-                Send reset link
-              </button>
-            </form>
-          ) : (
-            <p className="text-sm text-zinc-400">
-              Didn&apos;t get it?{" "}
-              <Link href="/auth/forgot-password" className="text-white underline underline-offset-2">
-                Try again
+      <main>
+        <section className="mx-auto max-w-xl px-6 py-16 md:py-20">
+          <Card title="Forgot password">
+            {noticeMessage ? (
+              <p className="mb-4 rounded-lg border border-hairline-strong bg-surface-strong p-3 text-sm tracking-[0.01em] text-ink-primary">
+                {noticeMessage}
+              </p>
+            ) : null}
+            {sentOk ? (
+              <p className="mb-4 rounded-lg border border-hairline-strong bg-surface-strong p-3 text-sm tracking-[0.01em] text-ink-body">
+                If an account exists for that email, we sent a link to reset your password. Check your inbox and spam
+                folder.
+              </p>
+            ) : null}
+            {errorMessage ? (
+              <p className="mb-4 rounded-lg border border-semantic-error/35 bg-red-950/35 p-3 text-sm text-semantic-error">
+                {errorMessage}
+              </p>
+            ) : null}
+            {!sentOk ? (
+              <form action={requestPasswordResetAction} className="space-y-4">
+                <input name="email" type="email" required autoComplete="email" placeholder="Email" className="ds-input" />
+                <button type="submit" className="ds-btn-primary">
+                  Send reset link
+                </button>
+              </form>
+            ) : (
+              <p className="text-[14px] tracking-[0.01em] text-ink-muted">
+                Didn&apos;t get it?{" "}
+                <Link href="/auth/forgot-password" className="font-medium text-ink-primary underline-offset-2 hover:underline">
+                  Try again
+                </Link>
+              </p>
+            )}
+            <p className="mt-6 text-[14px] tracking-[0.01em] text-ink-muted">
+              <Link href="/auth/sign-in" className="font-medium text-ink-primary underline-offset-2 hover:underline">
+                Back to sign in
               </Link>
             </p>
-          )}
-          <p className="mt-4 text-sm text-zinc-400">
-            <Link href="/auth/sign-in" className="text-white underline underline-offset-2">
-              Back to sign in
-            </Link>
-          </p>
-        </Card>
-      </section>
-    </main>
+          </Card>
+        </section>
+      </main>
+    </div>
   );
 }

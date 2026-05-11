@@ -1,12 +1,18 @@
 import { NextResponse } from "next/server";
 import { calculateMatchScore } from "@/lib/matching";
 import { requireUserRole } from "@/lib/founder";
+import { canFounderAccessMarketplace, coercePlanTier } from "@/lib/plans";
+import type { PlanTier } from "@/lib/types";
 
 export async function POST() {
   const auth = await requireUserRole("founder");
   if (!auth) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  if (!(auth.profile.plan_tier === "investor_ready" || auth.profile.plan_tier === "growth")) {
-    return NextResponse.json({ error: "Marketplace requires Investor-Ready or Growth plan." }, { status: 403 });
+  const plan =
+    coercePlanTier(auth.profile.plan_tier as string, "founder") ??
+    ("free_founder" as PlanTier);
+  const authRole = auth.profile?.role as string | undefined;
+  if (!canFounderAccessMarketplace(plan, authRole === "admin" ? "admin" : "founder")) {
+    return NextResponse.json({ error: "Verified Founder plan required to recompute matches." }, { status: 403 });
   }
 
   const { data: founder } = await auth.supabase
@@ -54,9 +60,7 @@ export async function POST() {
       };
     }) ?? [];
 
-  const validRows = upserts.filter(
-    (row): row is NonNullable<(typeof upserts)[number]> => Boolean(row)
-  );
+  const validRows = upserts.filter((row): row is NonNullable<(typeof upserts)[number]> => Boolean(row));
   await auth.supabase.from("marketplace_matches").delete().eq("founder_id", auth.user.id);
   if (validRows.length > 0) await auth.supabase.from("marketplace_matches").insert(validRows);
 

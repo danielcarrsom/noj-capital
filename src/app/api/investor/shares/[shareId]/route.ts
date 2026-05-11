@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireUserRole } from "@/lib/founder";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { canInvestorUseProDealTools, coercePlanTier } from "@/lib/plans";
+import type { PlanTier } from "@/lib/types";
 
 const statusSchema = z.enum(["sent", "viewed", "interested", "declined", "contacted"]);
 
@@ -13,6 +15,18 @@ export async function PATCH(_request: Request, context: { params: Promise<{ shar
   const body = await _request.json().catch(() => ({}));
   const parsed = z.object({ status: statusSchema }).safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: "Invalid status" }, { status: 400 });
+
+  const plan =
+    coercePlanTier(auth.profile.plan_tier as string, "investor") ?? ("free_investor" as PlanTier);
+  if (
+    !canInvestorUseProDealTools(plan, auth.profile.role as string) &&
+    (parsed.data.status === "interested" || parsed.data.status === "contacted")
+  ) {
+    return NextResponse.json(
+      { error: "Investor Pro required to signal interest or contact founders." },
+      { status: 403 }
+    );
+  }
 
   const admin = createAdminClient();
   const { data: row } = await admin.from("package_shares").select("id,investor_id").eq("id", shareId).maybeSingle();

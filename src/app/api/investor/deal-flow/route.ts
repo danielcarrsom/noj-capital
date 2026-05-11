@@ -1,10 +1,27 @@
 import { NextResponse } from "next/server";
 import { requireUserRole } from "@/lib/founder";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { canInvestorUseProDealTools, coercePlanTier } from "@/lib/plans";
+import type { PlanTier } from "@/lib/types";
+
+function redactFounder(row: Record<string, unknown>): Record<string, unknown> {
+  return {
+    user_id: row.user_id,
+    company_name: row.company_name,
+    industry: row.industry,
+    operation_region: row.operation_region,
+    current_stage: row.current_stage,
+    year_founded: row.year_founded
+  };
+}
 
 export async function GET() {
   const auth = await requireUserRole("investor");
   if (!auth) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const plan =
+    coercePlanTier(auth.profile.plan_tier as string, "investor") ?? ("free_investor" as PlanTier);
+  const pro = canInvestorUseProDealTools(plan, auth.profile.role as string);
 
   const admin = createAdminClient();
 
@@ -48,15 +65,34 @@ export async function GET() {
       : Promise.resolve({ data: [] as Record<string, unknown>[] })
   ]);
 
-  const founderMap = Object.fromEntries((founders ?? []).map((f) => [f.user_id as string, f]));
-  const packageMap = Object.fromEntries((packages ?? []).map((p) => [p.id as string, p]));
+  let founderMap = Object.fromEntries((founders ?? []).map((f) => [f.user_id as string, f]));
+  if (!pro) {
+    founderMap = Object.fromEntries(
+      Object.entries(founderMap).map(([k, v]) => [k, redactFounder(v as Record<string, unknown>)])
+    );
+  }
+  const packageMapRaw = Object.fromEntries((packages ?? []).map((p) => [p.id as string, p]));
+  const packageMap = pro
+    ? packageMapRaw
+    : Object.fromEntries(
+        Object.entries(packageMapRaw).map(([k, p]) => [
+          k,
+          {
+            id: (p as Record<string, unknown>).id,
+            status: (p as Record<string, unknown>).status,
+            updated_at: (p as Record<string, unknown>).updated_at,
+            founder_id: (p as Record<string, unknown>).founder_id
+          }
+        ])
+      );
 
   return NextResponse.json({
     data: {
       shares: shares ?? [],
       matches: matches ?? [],
       founders: founderMap,
-      packages: packageMap
+      packages: packageMap,
+      access: pro ? "full" : "read_only"
     }
   });
 }

@@ -18,7 +18,7 @@ export default async function InvestorOnboardingPage() {
   if (inv?.onboarding_completed_at) redirect("/portal/investor/deals");
 
   return (
-    <div className="mx-auto min-h-screen max-w-2xl px-4 py-12 md:py-16">
+    <div className="mx-auto min-h-screen max-w-2xl bg-canvas px-4 py-12 md:py-16">
       <InvestorOnboardingForm accountEmail={user.email ?? ""} />
     </div>
   );

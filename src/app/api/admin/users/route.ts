@@ -6,7 +6,9 @@ import { logAdminAudit } from "@/lib/admin-audit";
 const updateSchema = z.object({
   user_id: z.string().uuid(),
   role: z.enum(["founder", "investor", "admin"]).optional(),
-  plan_tier: z.enum(["free", "investor_ready", "growth"]).optional()
+  plan_tier: z
+    .enum(["free_founder", "verified_founder", "free_investor", "investor_pro", "institutional"])
+    .optional()
 });
 
 export async function GET() {

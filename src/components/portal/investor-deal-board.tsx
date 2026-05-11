@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
 type Founder = {
@@ -32,10 +33,11 @@ type DealFlow = {
     {
       id: string;
       status: string;
-      readiness_score: number;
+      readiness_score?: number;
       updated_at: string;
     }
   >;
+  access: "full" | "read_only";
 };
 
 export function InvestorDealBoard() {
@@ -59,7 +61,10 @@ export function InvestorDealBoard() {
     void load();
   }, [load]);
 
+  const readOnly = data?.access === "read_only";
+
   async function patchMatch(matchId: string, status: "interested" | "declined") {
+    if (readOnly) return;
     setBusy(matchId + status);
     await fetch(`/api/marketplace/matches/${matchId}`, {
       method: "PATCH",
@@ -71,6 +76,7 @@ export function InvestorDealBoard() {
   }
 
   async function patchShare(shareId: string, status: "interested" | "declined") {
+    if (readOnly) return;
     setBusy(shareId + status);
     await fetch(`/api/investor/shares/${shareId}`, {
       method: "PATCH",
@@ -82,6 +88,10 @@ export function InvestorDealBoard() {
   }
 
   async function openPreview(packageId: string) {
+    if (readOnly) {
+      setPreview({ upgrade: true, message: "Investor Pro unlocks AI summaries and full package previews." });
+      return;
+    }
     setBusy("pv" + packageId);
     const res = await fetch(`/api/investor/packages/${packageId}/overview`);
     const json = await res.json().catch(() => ({}));
@@ -91,65 +101,78 @@ export function InvestorDealBoard() {
   }
 
   if (!data) {
-    return <p className="text-sm text-noj-dim">{err ?? "Loading…"}</p>;
+    return <p className="text-sm text-ink-muted">{err ?? "Loading…"}</p>;
   }
 
   return (
     <div className="space-y-10">
+      {readOnly ? (
+        <div className="rounded-2xl border border-hairline bg-surface-card p-4 text-sm text-ink-body shadow-card">
+          <p className="font-medium text-ink">Read-only deal flow</p>
+          <p className="mt-2">
+            You can review limited founder profiles and pipeline status.{" "}
+            <Link href="/pricing" className="font-semibold text-ink-primary underline-offset-2 hover:underline">
+              Investor Pro ($99/mo)
+            </Link>{" "}
+            unlocks direct actions, deep analytics, and full previews.
+          </p>
+        </div>
+      ) : null}
+
       {preview ? (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-4 md:items-center">
-          <div className="max-h-[85vh] w-full max-w-2xl overflow-auto rounded-2xl border border-noj-line bg-noj-black p-6 shadow-xl">
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/80 p-4 md:items-center">
+          <div className="max-h-[85vh] w-full max-w-2xl overflow-auto rounded-2xl border border-hairline bg-surface-card p-6 shadow-lift">
             <div className="flex items-start justify-between gap-4">
-              <p className="font-[family-name:var(--font-dm-mono)] text-xs uppercase tracking-widest text-noj-dim">Package preview</p>
-              <button type="button" onClick={() => setPreview(null)} className="font-[family-name:var(--font-dm-mono)] text-sm text-noj-white">
+              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-ink-muted">Package preview</p>
+              <button type="button" onClick={() => setPreview(null)} className="text-sm text-ink-muted hover:text-ink">
                 Close
               </button>
             </div>
-            <pre className="mt-4 max-h-[60vh] overflow-auto rounded-lg bg-noj-white/5 p-4 text-xs text-noj-white/90">
-              {JSON.stringify(preview, null, 2)}
-            </pre>
+            <pre className="ds-pre mt-4 max-h-[60vh] overflow-y-auto">{JSON.stringify(preview, null, 2)}</pre>
           </div>
         </div>
       ) : null}
 
       <section>
-        <h2 className="font-[family-name:var(--font-dm-mono)] text-xs uppercase tracking-widest text-noj-dim">Inbound packages</h2>
+        <h2 className="text-xs font-semibold uppercase tracking-[0.12em] text-ink-muted">Inbound packages</h2>
         <ul className="mt-4 space-y-4">
           {data.shares.length ? (
             data.shares.map((s) => {
               const f = data.founders[s.founder_id];
               const pkg = data.packages[s.package_id];
               return (
-                <li key={s.id} className="rounded-2xl border border-noj-line p-5">
-                  <p className="text-lg font-semibold">{f?.company_name ?? "Founder"}</p>
-                  <p className="mt-1 text-sm text-noj-dim">
-                    {f?.industry ?? "—"} · {f?.operation_region ?? "—"} · {String(f?.current_stage ?? "").replaceAll("_", " ")}
+                <li key={s.id} className="rounded-2xl border border-hairline bg-surface-card p-5 shadow-card">
+                  <p className="text-lg font-semibold text-ink">{f?.company_name ?? "Founder"}</p>
+                  <p className="mt-1 text-sm text-ink-body">
+                    {f?.industry ?? "—"} · {f?.operation_region ?? "—"} ·{" "}
+                    {String(f?.current_stage ?? "").replaceAll("_", " ")}
                   </p>
-                  <p className="mt-2 font-[family-name:var(--font-dm-mono)] text-xs text-noj-dim">
-                    Readiness {pkg?.readiness_score ?? "—"} · Status {s.status} · Sent {new Date(s.sent_at).toLocaleDateString()}
+                  <p className="mt-2 text-xs text-ink-muted">
+                    {pkg?.readiness_score != null ? `Readiness ${pkg.readiness_score} · ` : ""}
+                    Status {s.status} · Sent {new Date(s.sent_at).toLocaleDateString()}
                   </p>
                   <div className="mt-4 flex flex-wrap gap-2">
                     <button
                       type="button"
                       disabled={busy !== null}
                       onClick={() => void openPreview(s.package_id)}
-                      className="rounded-full border border-noj-line px-4 py-2 font-[family-name:var(--font-dm-mono)] text-sm text-noj-white hover:bg-white/5"
+                      className="ds-btn-outline px-4 py-2 text-sm"
                     >
-                      Review summary
+                      {readOnly ? "Preview (locked)" : "Review summary"}
                     </button>
                     <button
                       type="button"
-                      disabled={busy !== null}
+                      disabled={busy !== null || readOnly}
                       onClick={() => void patchShare(s.id, "interested")}
-                      className="rounded-full bg-noj-white px-4 py-2 font-[family-name:var(--font-dm-mono)] text-sm font-medium text-noj-black disabled:opacity-40"
+                      className="ds-btn-primary px-4 py-2 text-sm disabled:opacity-40"
                     >
                       {busy === s.id + "interested" ? "…" : "Interested"}
                     </button>
                     <button
                       type="button"
-                      disabled={busy !== null}
+                      disabled={busy !== null || readOnly}
                       onClick={() => void patchShare(s.id, "declined")}
-                      className="rounded-full border border-noj-line px-4 py-2 font-[family-name:var(--font-dm-mono)] text-sm text-noj-dim hover:text-noj-white"
+                      className="ds-btn-outline px-4 py-2 text-sm disabled:opacity-40"
                     >
                       {busy === s.id + "declined" ? "…" : "Pass"}
                     </button>
@@ -158,24 +181,24 @@ export function InvestorDealBoard() {
               );
             })
           ) : (
-            <li className="text-sm text-noj-dim">No inbound packages yet.</li>
+            <li className="text-sm text-ink-muted">No inbound packages yet.</li>
           )}
         </ul>
       </section>
 
       <section>
-        <h2 className="font-[family-name:var(--font-dm-mono)] text-xs uppercase tracking-widest text-noj-dim">Marketplace matches</h2>
+        <h2 className="text-xs font-semibold uppercase tracking-[0.12em] text-ink-muted">Marketplace matches</h2>
         <ul className="mt-4 space-y-4">
           {data.matches.length ? (
             data.matches.map((m) => {
               const f = data.founders[m.founder_id];
               const pkg = m.package_id ? data.packages[m.package_id] : undefined;
               return (
-                <li key={m.id} className="rounded-2xl border border-noj-line p-5">
-                  <p className="text-lg font-semibold">{f?.company_name ?? "Founder"}</p>
-                  <p className="mt-1 text-sm text-noj-dim">
+                <li key={m.id} className="rounded-2xl border border-hairline bg-surface-card p-5 shadow-card">
+                  <p className="text-lg font-semibold text-ink">{f?.company_name ?? "Founder"}</p>
+                  <p className="mt-1 text-sm text-ink-body">
                     Match score {m.match_score} · Pipeline status {m.status}
-                    {pkg ? ` · Package readiness ${pkg.readiness_score}` : ""}
+                    {pkg?.readiness_score != null ? ` · Package readiness ${pkg.readiness_score}` : ""}
                   </p>
                   <div className="mt-4 flex flex-wrap gap-2">
                     {m.package_id ? (
@@ -183,24 +206,24 @@ export function InvestorDealBoard() {
                         type="button"
                         disabled={busy !== null}
                         onClick={() => void openPreview(m.package_id!)}
-                        className="rounded-full border border-noj-line px-4 py-2 font-[family-name:var(--font-dm-mono)] text-sm text-noj-white hover:bg-white/5"
+                        className="ds-btn-outline px-4 py-2 text-sm"
                       >
-                        Review package
+                        {readOnly ? "Review package (locked)" : "Review package"}
                       </button>
                     ) : null}
                     <button
                       type="button"
-                      disabled={busy !== null}
+                      disabled={busy !== null || readOnly}
                       onClick={() => void patchMatch(m.id, "interested")}
-                      className="rounded-full bg-noj-white px-4 py-2 font-[family-name:var(--font-dm-mono)] text-sm font-medium text-noj-black disabled:opacity-40"
+                      className="ds-btn-primary px-4 py-2 text-sm disabled:opacity-40"
                     >
                       {busy === m.id + "interested" ? "…" : "Connect"}
                     </button>
                     <button
                       type="button"
-                      disabled={busy !== null}
+                      disabled={busy !== null || readOnly}
                       onClick={() => void patchMatch(m.id, "declined")}
-                      className="rounded-full border border-noj-line px-4 py-2 font-[family-name:var(--font-dm-mono)] text-sm text-noj-dim hover:text-noj-white"
+                      className="ds-btn-outline px-4 py-2 text-sm disabled:opacity-40"
                     >
                       {busy === m.id + "declined" ? "…" : "Pass"}
                     </button>
@@ -209,7 +232,7 @@ export function InvestorDealBoard() {
               );
             })
           ) : (
-            <li className="text-sm text-noj-dim">No marketplace rows yet.</li>
+            <li className="text-sm text-ink-muted">No marketplace rows yet.</li>
           )}
         </ul>
       </section>

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { FounderPackageWorkspace } from "@/components/founder/founder-package-workspace";
 import { UpgradePrompt } from "@/components/portal/upgrade-prompt";
 import type { PlanTier } from "@/lib/types";
-import { canAccessMarketplace, canAccessScoring } from "@/lib/plans";
+import { canFounderAccessMarketplace, canFounderAccessScoring } from "@/lib/plans";
 
 const checklists = [
   { title: "Financial documents", items: ["P&L / cash flow", "Balance sheet", "Bank statements", "Cap table draft"] },
@@ -16,18 +16,19 @@ const checklists = [
 
 export function FounderPackageFlow({ planTier }: { planTier: PlanTier }) {
   const [step, setStep] = useState<1 | 2 | 3>(1);
-  const scoring = canAccessScoring(planTier);
-  const market = canAccessMarketplace(planTier);
+  const scoring = canFounderAccessScoring(planTier);
+  const market = canFounderAccessMarketplace(planTier);
 
   return (
     <div className="space-y-8">
       <div>
-        <p className="font-[family-name:var(--font-dm-mono)] text-xs uppercase tracking-widest text-noj-dim">
-          Ongoing packages
-        </p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight">Investment-ready package</h1>
-        <p className="mt-2 max-w-2xl text-sm text-noj-dim">
-          Three layers: preparation, verification, distribution. Complete each before moving forward.
+        <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-muted">Ongoing packages</p>
+        <h1 className="font-display mt-2 text-3xl font-light tracking-tight text-ink md:text-4xl">
+          Investment-ready package
+        </h1>
+        <p className="mt-2 max-w-2xl text-sm tracking-[0.01em] text-ink-body">
+          Preparation, verification, and distribution — upgrade to Verified Founder ($39/mo) for scoring, NOJ
+          pre-verification, and marketplace access.
         </p>
       </div>
 
@@ -37,37 +38,34 @@ export function FounderPackageFlow({ planTier }: { planTier: PlanTier }) {
             key={n}
             type="button"
             onClick={() => setStep(n)}
-            className={`rounded-full px-4 py-2 font-[family-name:var(--font-dm-mono)] text-sm transition ${
-              step === n ? "bg-noj-white text-noj-black" : "border border-noj-line text-noj-dim hover:border-noj-white/40"
+            className={`rounded-full px-4 py-2 text-[14px] font-medium transition ${
+              step === n
+                ? "bg-ink-primary text-on-primary"
+                : "border border-hairline-strong text-ink-muted hover:border-ink-primary/40 hover:text-ink-primary"
             }`}
           >
             Step {n}
-            {n === 1 ? " · Preparation" : n === 2 ? " · Verification" : " · Distribution"}
+            {n === 1 ? " · Preparation" : n === 2 ? " · Profile & documents" : " · Distribution"}
           </button>
         ))}
       </div>
 
       {step === 1 ? (
         <div className="grid gap-8 lg:grid-cols-2">
-          <div className="rounded-2xl border border-noj-line p-6">
-            <h2 className="text-lg font-semibold">FINPREP + guided resources</h2>
-            <p className="mt-2 text-sm text-noj-dim">
+          <div className="rounded-2xl border border-hairline bg-surface-card p-6 shadow-card">
+            <h2 className="font-display text-xl font-light text-ink">FINPREP + guided resources</h2>
+            <p className="mt-2 text-sm tracking-[0.01em] text-ink-body">
               Structured curriculum to speak the same language as institutional investors.
             </p>
-            <Link
-              href="/finprep"
-              className="mt-4 inline-flex rounded-full border border-noj-white/30 px-4 py-2 font-[family-name:var(--font-dm-mono)] text-sm text-noj-white hover:bg-white/5"
-            >
+            <Link href="/finprep" className="ds-btn-outline mt-4 inline-flex">
               Open FINPREP library
             </Link>
           </div>
           <div className="space-y-6">
             {checklists.map((c) => (
-              <div key={c.title} className="rounded-2xl border border-noj-line p-5">
-                <h3 className="font-[family-name:var(--font-dm-mono)] text-xs uppercase tracking-widest text-noj-dim">
-                  {c.title}
-                </h3>
-                <ul className="mt-3 list-inside list-disc space-y-1 text-sm text-noj-white/90">
+              <div key={c.title} className="rounded-2xl border border-hairline bg-surface-card p-5 shadow-card">
+                <h3 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-muted">{c.title}</h3>
+                <ul className="mt-3 list-inside list-disc space-y-1 text-sm text-ink-primary">
                   {c.items.map((i) => (
                     <li key={i}>{i}</li>
                   ))}
@@ -83,19 +81,12 @@ export function FounderPackageFlow({ planTier }: { planTier: PlanTier }) {
           {!scoring ? (
             <UpgradePrompt
               title="Verification & readiness score"
-              body="Document pre-verification, NOJ readiness score, gap analysis, and standardized financial summary are part of the Investor-Ready Package ($200) or Growth plan."
+              body="Verified Founder ($39/mo) adds NOJ document pre-verification, a 0–100 NOJ Score, package transitions, standardized financial summary, and distribution controls. You can still upload documents and complete your profile on Free Founder."
             />
-          ) : (
-            <>
-              <p className="text-sm text-noj-dim">
-                Upload documents, run scoring, and resolve action items. Statuses: verified, processing, action
-                required, pending.
-              </p>
-              <div className="rounded-2xl border border-noj-line bg-noj-black p-4">
-                <FounderPackageWorkspace />
-              </div>
-            </>
-          )}
+          ) : null}
+          <div className="rounded-2xl border border-hairline bg-surface-card p-4 shadow-card">
+            <FounderPackageWorkspace planTier={planTier} />
+          </div>
         </div>
       ) : null}
 
@@ -103,20 +94,17 @@ export function FounderPackageFlow({ planTier }: { planTier: PlanTier }) {
         <div className="space-y-6">
           {!market ? (
             <UpgradePrompt
-              title="Curated marketplace"
-              body="Matched investors, official package transcripts, and outbound sends require Investor-Ready or Growth. Free tier includes checklist + drafts only."
+              title="Marketplace & investor distribution"
+              body="Verified Founder ($39/mo) unlocks marketplace visibility, investor matching, outbound package sends, and match recomputation."
             />
           ) : (
-            <div className="rounded-2xl border border-noj-line p-6">
-              <h2 className="text-lg font-semibold">Distribution</h2>
-              <p className="mt-2 text-sm text-noj-dim">
+            <div className="rounded-2xl border border-hairline bg-surface-card p-6 shadow-card">
+              <h2 className="font-display text-xl font-light text-ink">Distribution</h2>
+              <p className="mt-2 text-sm tracking-[0.01em] text-ink-body">
                 Use the Marketplace tab to browse matches, send packages, and track responses. Recompute matches from
                 your latest profile after each major update.
               </p>
-              <Link
-                href="/portal/founder/marketplace"
-                className="mt-4 inline-flex rounded-full bg-noj-white px-5 py-2 font-[family-name:var(--font-dm-mono)] text-sm font-medium text-noj-black"
-              >
+              <Link href="/portal/founder/marketplace" className="ds-btn-primary mt-4 inline-flex px-5">
                 Open marketplace
               </Link>
             </div>

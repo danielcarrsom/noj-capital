@@ -14,7 +14,7 @@ export default async function InvestorDashboardPage() {
     .limit(8);
   return (
     <div className="space-y-4">
-      <h1 className="text-3xl font-semibold">Investor Dashboard</h1>
+      <h1 className="font-display text-3xl text-ink">Investor Dashboard</h1>
       <div className="grid gap-4 md:grid-cols-2">
         <Card title="Profile">
           Name, region, investor type, firm details, and professional summary.
@@ -23,7 +23,7 @@ export default async function InvestorDashboardPage() {
           Industry, region, stage, company size, ticket range, and investment thesis.
         </Card>
         <Card title="Matched Opportunities">
-          <div className="space-y-1 text-sm text-zinc-300">
+          <div className="space-y-1 text-sm text-ink-body">
             {(matches ?? []).length === 0 ? (
               <p>No founder matches yet. Complete preferences to improve discovery.</p>
             ) : (

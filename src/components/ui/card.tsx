@@ -11,8 +11,13 @@ export function Card({
   className?: string;
 }) {
   return (
-    <section className={clsx("rounded-xl border border-zinc-800 bg-soft p-6", className)}>
-      {title ? <h3 className="mb-3 text-lg font-semibold">{title}</h3> : null}
+    <section
+      className={clsx(
+        "rounded-2xl border border-hairline bg-surface-card p-6 shadow-card transition hover:border-hairline-strong hover:shadow-card-hover",
+        className
+      )}
+    >
+      {title ? <h3 className="mb-3 font-display text-lg text-ink">{title}</h3> : null}
       {children}
     </section>
   );

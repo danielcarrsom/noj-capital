@@ -27,8 +27,13 @@ export function normalizeSupabaseProjectUrl(input: string | null | undefined): s
     s = s.slice(1, -1).trim();
   }
 
+  // Strip zero-width / BOM characters often pasted from docs or chat
+  s = s.replace(/[\u200B-\u200D\uFEFF]/g, "");
+  // Remove all ASCII whitespace (handles newlines inside .env values, spaces around URL, etc.)
+  s = s.replace(/\s+/g, "");
+
   while (s.endsWith("/")) {
-    s = s.slice(0, -1).trim();
+    s = s.slice(0, -1);
   }
 
   try {

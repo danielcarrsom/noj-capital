@@ -13,8 +13,8 @@ export default async function FounderSummariesPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold">Past summaries</h1>
-      <p className="mt-2 text-sm text-noj-dim">Each row is an investor-ready package with version and readiness score.</p>
+      <h1 className="font-display text-2xl tracking-tight text-ink">Past summaries</h1>
+      <p className="mt-2 text-sm text-noj-dim">Each row is an investor-ready package with version and NOJ Score.</p>
       <div className="mt-8 overflow-x-auto rounded-2xl border border-noj-line">
         <table className="w-full min-w-[640px] text-left font-[family-name:var(--font-dm-mono)] text-sm">
           <thead className="border-b border-noj-line text-xs uppercase tracking-widest text-noj-dim">

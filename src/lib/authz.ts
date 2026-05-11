@@ -1,18 +1,14 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { isMissingDatabaseObjectError } from "@/lib/supabase-errors";
-import { PlanTier, UserRole } from "@/lib/types";
+import { coercePlanTier, minPlanAppliesToRole, tierMeetsMinimum } from "@/lib/plans";
+import type { PlanTier, UserRole } from "@/lib/types";
 
 interface GuardOptions {
   role?: UserRole;
-  minPlan?: Exclude<PlanTier, "free">;
+  /** Minimum paid tier for the current `profile.role` ladder (founder vs investor). */
+  minPlan?: PlanTier;
 }
-
-const planRank: Record<PlanTier, number> = {
-  free: 0,
-  investor_ready: 1,
-  growth: 2
-};
 
 export async function guardDashboard(options: GuardOptions = {}) {
   let supabase;
@@ -34,13 +30,17 @@ export async function guardDashboard(options: GuardOptions = {}) {
   if (isMissingDatabaseObjectError(profileError)) {
     redirect("/auth/sign-in?notice=database");
   }
-  if (!profile) redirect("/auth/sign-in");
+  if (!profile?.role) redirect("/post-login");
   if (options.role && profile.role !== options.role) redirect("/dashboard");
 
-  if (options.minPlan) {
-    const hasPlan = planRank[profile.plan_tier as PlanTier] >= planRank[options.minPlan];
-    if (!hasPlan) redirect("/pricing");
+  const role = profile.role as UserRole;
+  const plan = coercePlanTier(profile.plan_tier as string, role);
+
+  if (options.minPlan && role !== "admin" && minPlanAppliesToRole(role, options.minPlan)) {
+    if (!plan || !tierMeetsMinimum(role, plan, options.minPlan)) {
+      redirect("/pricing");
+    }
   }
 
-  return { user: authData.user, profile };
+  return { user: authData.user, profile: { ...profile, plan_tier: plan } as { role: UserRole; plan_tier: PlanTier } };
 }

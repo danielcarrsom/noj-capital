@@ -2,10 +2,18 @@ import { NextResponse } from "next/server";
 import type Stripe from "stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getStripe } from "@/lib/stripe-server";
+import type { PlanTier } from "@/lib/types";
 
-function normalizePlanTier(raw: string | undefined | null): "investor_ready" | "growth" | null {
-  if (raw === "investor_ready" || raw === "growth") return raw;
+function normalizeCheckoutPlanTier(raw: string | undefined | null): PlanTier | null {
+  if (raw === "verified_founder" || raw === "investor_pro") return raw;
   return null;
+}
+
+async function downgradeAfterSubscriptionEnd(userId: string): Promise<void> {
+  const supabase = createAdminClient();
+  const { data: profile } = await supabase.from("profiles").select("role").eq("id", userId).maybeSingle();
+  const next: PlanTier = profile?.role === "investor" ? "free_investor" : "free_founder";
+  await supabase.from("profiles").update({ plan_tier: next, updated_at: new Date().toISOString() }).eq("id", userId);
 }
 
 export async function handleStripeWebhook(request: Request): Promise<Response> {
@@ -32,9 +40,9 @@ export async function handleStripeWebhook(request: Request): Promise<Response> {
 
   if (event.type === "checkout.session.completed") {
     const session = event.data.object as Stripe.Checkout.Session;
-    if (session.payment_status === "paid") {
+    if (session.payment_status === "paid" || session.status === "complete") {
       const userId = session.metadata?.user_id;
-      const planTier = normalizePlanTier(session.metadata?.plan_tier);
+      const planTier = normalizeCheckoutPlanTier(session.metadata?.plan_tier);
       if (userId && planTier) {
         await supabase
           .from("profiles")
@@ -58,21 +66,23 @@ export async function handleStripeWebhook(request: Request): Promise<Response> {
 
   if (event.type === "customer.subscription.deleted") {
     const subscription = event.data.object as Stripe.Subscription;
-    const customerId =
-      typeof subscription.customer === "string" ? subscription.customer : null;
-    if (customerId) {
-      const { data: payment } = await supabase
-        .from("payments")
-        .select("user_id")
-        .eq("stripe_customer_id", customerId)
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-      if (payment?.user_id) {
-        await supabase
-          .from("profiles")
-          .update({ plan_tier: "investor_ready", updated_at: new Date().toISOString() })
-          .eq("id", payment.user_id);
+    const userId = subscription.metadata?.user_id;
+    if (userId) {
+      await downgradeAfterSubscriptionEnd(userId);
+    } else {
+      const customerId =
+        typeof subscription.customer === "string" ? subscription.customer : subscription.customer?.id ?? null;
+      if (customerId) {
+        const { data: payment } = await supabase
+          .from("payments")
+          .select("user_id")
+          .eq("stripe_customer_id", customerId)
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        if (payment?.user_id) {
+          await downgradeAfterSubscriptionEnd(payment.user_id as string);
+        }
       }
     }
   }

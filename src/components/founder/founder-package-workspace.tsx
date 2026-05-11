@@ -1,7 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { requiredDocumentTypes } from "@/lib/founder-constants";
+import { canFounderAccessMarketplace, canFounderAccessScoring } from "@/lib/plans";
+import type { PlanTier } from "@/lib/types";
 
 type Pkg = { id: string; status: string; readiness_score: number };
 type Doc = { id: string; document_type: string; status: string; storage_path: string };
@@ -10,12 +13,14 @@ type ScoreResultState = Record<string, unknown> | null;
 const steps = [
   "1. Founder Application",
   "2. Document Upload",
-  "3. Readiness Score",
+  "3. NOJ Score",
   "4. Summary Report",
   "5. Distribution"
 ];
 
-export function FounderPackageWorkspace() {
+export function FounderPackageWorkspace({ planTier = "free_founder" }: { planTier?: PlanTier }) {
+  const scoringPaid = canFounderAccessScoring(planTier);
+  const marketPaid = canFounderAccessMarketplace(planTier);
   const [packages, setPackages] = useState<Pkg[]>([]);
   const [currentPackageId, setCurrentPackageId] = useState("");
   const [documents, setDocuments] = useState<Doc[]>([]);
@@ -250,16 +255,16 @@ export function FounderPackageWorkspace() {
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-3">
-        <button className="rounded bg-white px-4 py-2 text-black" onClick={createPackage}>
+        <button className="ds-btn-primary" onClick={createPackage}>
           New Package
         </button>
-        <button className="rounded border border-zinc-700 px-4 py-2" onClick={loadPackages}>
+        <button className="ds-btn-outline" onClick={loadPackages}>
           Refresh Packages
         </button>
         <select
           value={currentPackageId}
           onChange={(e) => setCurrentPackageId(e.target.value)}
-          className="rounded border border-zinc-700 bg-transparent p-2"
+          className="rounded border border-hairline-strong bg-transparent p-2"
         >
           <option value="">Select package</option>
           {packages.map((pkg) => (
@@ -270,164 +275,182 @@ export function FounderPackageWorkspace() {
         </select>
       </div>
 
-      <div className="rounded-xl border border-zinc-800 bg-soft p-4">
-        <p className="text-sm text-zinc-400">Workflow</p>
+      <div className="rounded-2xl border border-hairline bg-surface-card p-4 shadow-card">
+        <p className="text-sm text-ink-muted">Workflow</p>
         <div className="mt-2 flex flex-wrap gap-2 text-xs">
           {steps.map((step) => (
-            <span key={step} className="rounded border border-zinc-700 px-2 py-1">
+            <span key={step} className="rounded border border-hairline-strong px-2 py-1">
               {step}
             </span>
           ))}
         </div>
-        <p className="mt-2 text-xs text-zinc-500">
+        <p className="mt-2 text-xs text-ink-muted">
           Gates: Application {applicationComplete ? "complete" : "missing fields"} | Required docs{" "}
           {hasRequiredDocs ? "complete" : "incomplete"} | Package status{" "}
           {currentPackage?.status ?? "none"}
         </p>
       </div>
 
-      <form onSubmit={saveApplication} className="grid gap-3 rounded-xl border border-zinc-800 bg-soft p-4 md:grid-cols-2">
-        <input name="full_name" placeholder="Founder full name" className="rounded border border-zinc-700 bg-transparent p-2" required />
-        <input name="phone" placeholder="Phone number" className="rounded border border-zinc-700 bg-transparent p-2" />
-        <input name="country" placeholder="Country" className="rounded border border-zinc-700 bg-transparent p-2" required />
-        <input name="company_name" placeholder="Company name" className="rounded border border-zinc-700 bg-transparent p-2" required />
-        <input name="roc_number" placeholder="ROC / registration number" className="rounded border border-zinc-700 bg-transparent p-2" />
-        <input name="industry" placeholder="Industry" className="rounded border border-zinc-700 bg-transparent p-2" required />
-        <input name="operation_region" placeholder="Region of operation" className="rounded border border-zinc-700 bg-transparent p-2" required />
-        <input name="year_founded" type="number" placeholder="Year founded" className="rounded border border-zinc-700 bg-transparent p-2" required />
-        <input name="annual_revenue" type="number" placeholder="Annual revenue" className="rounded border border-zinc-700 bg-transparent p-2" required />
-        <input name="employee_count" type="number" placeholder="Employee count" className="rounded border border-zinc-700 bg-transparent p-2" required />
-        <input name="website" placeholder="Website" className="rounded border border-zinc-700 bg-transparent p-2" />
-        <input name="legal_entity_type" placeholder="Legal entity type" className="rounded border border-zinc-700 bg-transparent p-2" />
-        <select name="current_stage" className="rounded border border-zinc-700 bg-transparent p-2" required>
+      <form onSubmit={saveApplication} className="grid gap-3 rounded-2xl border border-hairline bg-surface-card p-4 shadow-card md:grid-cols-2">
+        <input name="full_name" placeholder="Founder full name" className="rounded border border-hairline-strong bg-transparent p-2" required />
+        <input name="phone" placeholder="Phone number" className="rounded border border-hairline-strong bg-transparent p-2" />
+        <input name="country" placeholder="Country" className="rounded border border-hairline-strong bg-transparent p-2" required />
+        <input name="company_name" placeholder="Company name" className="rounded border border-hairline-strong bg-transparent p-2" required />
+        <input name="roc_number" placeholder="ROC / registration number" className="rounded border border-hairline-strong bg-transparent p-2" />
+        <input name="industry" placeholder="Industry" className="rounded border border-hairline-strong bg-transparent p-2" required />
+        <input name="operation_region" placeholder="Region of operation" className="rounded border border-hairline-strong bg-transparent p-2" required />
+        <input name="year_founded" type="number" placeholder="Year founded" className="rounded border border-hairline-strong bg-transparent p-2" required />
+        <input name="annual_revenue" type="number" placeholder="Annual revenue" className="rounded border border-hairline-strong bg-transparent p-2" required />
+        <input name="employee_count" type="number" placeholder="Employee count" className="rounded border border-hairline-strong bg-transparent p-2" required />
+        <input name="website" placeholder="Website" className="rounded border border-hairline-strong bg-transparent p-2" />
+        <input name="legal_entity_type" placeholder="Legal entity type" className="rounded border border-hairline-strong bg-transparent p-2" />
+        <select name="current_stage" className="rounded border border-hairline-strong bg-transparent p-2" required>
           <option value="idea">Idea</option>
           <option value="pre_seed">Pre-Seed</option>
           <option value="seed">Seed</option>
           <option value="series_a">Series A</option>
           <option value="series_b_plus">Series B+</option>
         </select>
-        <input name="capital_seeking" type="number" placeholder="Capital seeking" className="rounded border border-zinc-700 bg-transparent p-2" required />
-        <input name="previous_funding_raised" type="number" placeholder="Previous funding raised" className="rounded border border-zinc-700 bg-transparent p-2" required />
-        <textarea name="business_description" placeholder="Business description" className="rounded border border-zinc-700 bg-transparent p-2 md:col-span-2" required />
-        <textarea name="use_of_funds" placeholder="Use of funds" className="rounded border border-zinc-700 bg-transparent p-2 md:col-span-2" required />
-        <button className="rounded bg-white px-4 py-2 text-black md:col-span-2">Save Founder Application</button>
+        <input name="capital_seeking" type="number" placeholder="Capital seeking" className="rounded border border-hairline-strong bg-transparent p-2" required />
+        <input name="previous_funding_raised" type="number" placeholder="Previous funding raised" className="rounded border border-hairline-strong bg-transparent p-2" required />
+        <textarea name="business_description" placeholder="Business description" className="rounded border border-hairline-strong bg-transparent p-2 md:col-span-2" required />
+        <textarea name="use_of_funds" placeholder="Use of funds" className="rounded border border-hairline-strong bg-transparent p-2 md:col-span-2" required />
+        <button className="ds-btn-primary md:col-span-2">Save Founder Application</button>
       </form>
 
-      <div className="rounded-xl border border-zinc-800 bg-soft p-4">
-        <p className="mb-3 text-sm text-zinc-400">
+      <div className="rounded-2xl border border-hairline bg-surface-card p-4 shadow-card">
+        <p className="mb-3 text-sm text-ink-muted">
           Document summary: Verified {documentSummary.verified} | Under Review {documentSummary.underReview} | Action Required {documentSummary.actionRequired} | Pending {documentSummary.pending}
         </p>
         <form onSubmit={uploadDocument} className="flex flex-wrap gap-3">
-          <select name="documentType" className="rounded border border-zinc-700 bg-transparent p-2" required>
+          <select name="documentType" className="rounded border border-hairline-strong bg-transparent p-2" required>
             {requiredDocumentTypes.map((docType) => (
               <option key={docType} value={docType}>
                 {docType}
               </option>
             ))}
           </select>
-          <input name="file" type="file" className="rounded border border-zinc-700 p-2" required />
-          <button className="rounded border border-zinc-700 px-4 py-2">Upload Document</button>
-          <button type="button" className="rounded border border-zinc-700 px-4 py-2" onClick={loadDocuments}>
+          <input name="file" type="file" className="rounded border border-hairline-strong p-2" required />
+          <button className="ds-btn-outline">Upload Document</button>
+          <button type="button" className="ds-btn-outline" onClick={loadDocuments}>
             Refresh Documents
           </button>
         </form>
       </div>
 
-      <div className="rounded-xl border border-zinc-800 bg-soft p-4 space-y-3">
-        <button
-          className="rounded bg-white px-4 py-2 text-black disabled:cursor-not-allowed disabled:opacity-50"
-          onClick={calculateScore}
-          disabled={!canRunScore}
-        >
-          Recalculate Readiness Score
-        </button>
-        <button className="ml-2 rounded border border-zinc-700 px-4 py-2" onClick={loadSummary}>
-          Load Summary Report
-        </button>
-        {scoreResult ? (
-          <pre className="overflow-auto rounded border border-zinc-800 bg-black p-3 text-xs text-zinc-300">
-            {JSON.stringify(scoreResult, null, 2)}
-          </pre>
-        ) : null}
-      </div>
+      {scoringPaid ? (
+        <div className="space-y-3 rounded-2xl border border-hairline bg-surface-card p-4 shadow-card">
+          <button
+            className="ds-btn-primary disabled:cursor-not-allowed disabled:opacity-50"
+            onClick={calculateScore}
+            disabled={!canRunScore}
+          >
+            Recalculate NOJ Score
+          </button>
+          <button className="ml-2 ds-btn-outline" type="button" onClick={loadSummary}>
+            Load Summary Report
+          </button>
+          {scoreResult ? (
+            <pre className="overflow-auto rounded-xl border border-hairline bg-canvas-soft p-3 font-mono text-xs text-ink-body">
+              {JSON.stringify(scoreResult, null, 2)}
+            </pre>
+          ) : null}
+        </div>
+      ) : (
+        <div className="rounded-2xl border border-hairline bg-surface-card p-4 text-sm text-ink-body shadow-card">
+          <p className="font-medium text-ink">Readiness score & verification</p>
+          <p className="mt-2">
+            Included with Verified Founder ($39/mo).{" "}
+            <Link href="/pricing" className="font-semibold text-ink-primary underline-offset-2 hover:underline">
+              View pricing
+            </Link>
+          </p>
+        </div>
+      )}
 
-      <div className="rounded-xl border border-zinc-800 bg-soft p-4 space-y-3">
-        <p className="text-sm text-zinc-400">Package Status Transitions</p>
-        <div className="flex flex-wrap gap-2">
-          <button
-            className="rounded border border-zinc-700 px-3 py-2 disabled:opacity-50"
-            disabled={!canMoveUnderReview}
-            onClick={() => transitionStatus("under_review")}
+      {scoringPaid ? (
+        <div className="space-y-3 rounded-2xl border border-hairline bg-surface-card p-4 shadow-card">
+          <p className="text-sm text-ink-muted">Package Status Transitions</p>
+          <div className="flex flex-wrap gap-2">
+            <button
+              className="rounded border border-hairline-strong px-3 py-2 disabled:opacity-50"
+              disabled={!canMoveUnderReview}
+              type="button"
+              onClick={() => transitionStatus("under_review")}
+            >
+              Move to Under Review
+            </button>
+            <button
+              className="rounded border border-hairline-strong px-3 py-2 disabled:opacity-50"
+              disabled={!canMoveReady}
+              type="button"
+              onClick={() => transitionStatus("ready")}
+            >
+              Mark as Ready
+            </button>
+            <button
+              className="rounded border border-hairline-strong px-3 py-2 disabled:opacity-50"
+              disabled={!canShare}
+              type="button"
+              onClick={() => transitionStatus("shared")}
+            >
+              Mark as Shared
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      {scoringPaid ? (
+        <form onSubmit={sendShare} className="space-y-3 rounded-2xl border border-hairline bg-surface-card p-4 shadow-card">
+          <p className="text-sm text-ink-muted">
+            Share package — grant investor access (email and/or investor user UUID). Permissions control overview depth
+            and signed document URLs.
+          </p>
+          <input
+            value={shareEmail}
+            onChange={(e) => setShareEmail(e.target.value)}
+            type="email"
+            placeholder="investor@fund.com (optional)"
+            className="w-full rounded border border-hairline-strong bg-transparent p-2"
+          />
+          <input
+            value={shareInvestorId}
+            onChange={(e) => setShareInvestorId(e.target.value)}
+            placeholder="Investor user UUID (optional)"
+            className="w-full rounded border border-hairline-strong bg-transparent p-2 font-mono text-xs"
+          />
+          <select
+            value={sharePermission}
+            onChange={(e) => setSharePermission(e.target.value)}
+            className="w-full rounded border border-hairline-strong bg-transparent p-2"
           >
-            Move to Under Review
+            <option value="summary_only">Summary only</option>
+            <option value="documents_view">Documents view (short-lived URLs)</option>
+            <option value="documents_download">Documents download (longer URLs)</option>
+          </select>
+          <input
+            value={shareExpiresDays}
+            onChange={(e) => setShareExpiresDays(e.target.value)}
+            type="number"
+            min={1}
+            placeholder="Expires in days (optional)"
+            className="w-full rounded border border-hairline-strong bg-transparent p-2"
+          />
+          <button className="ds-btn-outline disabled:opacity-50" disabled={!canSubmitShare} type="submit">
+            Send Official Copy / Grant Access
           </button>
-          <button
-            className="rounded border border-zinc-700 px-3 py-2 disabled:opacity-50"
-            disabled={!canMoveReady}
-            onClick={() => transitionStatus("ready")}
-          >
-            Mark as Ready
-          </button>
-          <button
-            className="rounded border border-zinc-700 px-3 py-2 disabled:opacity-50"
-            disabled={!canShare}
-            onClick={() => transitionStatus("shared")}
-          >
-            Mark as Shared
+        </form>
+      ) : null}
+
+      {marketPaid ? (
+        <div className="rounded-2xl border border-hairline bg-surface-card p-4 shadow-card">
+          <button type="button" className="ds-btn-outline" onClick={recomputeMatches}>
+            Recompute Investor Matches
           </button>
         </div>
-      </div>
+      ) : null}
 
-      <form onSubmit={sendShare} className="rounded-xl border border-zinc-800 bg-soft p-4 space-y-3">
-        <p className="text-sm text-zinc-400">
-          Share package — grant investor access (email and/or investor user UUID). Permissions control
-          overview depth and signed document URLs.
-        </p>
-        <input
-          value={shareEmail}
-          onChange={(e) => setShareEmail(e.target.value)}
-          type="email"
-          placeholder="investor@fund.com (optional)"
-          className="w-full rounded border border-zinc-700 bg-transparent p-2"
-        />
-        <input
-          value={shareInvestorId}
-          onChange={(e) => setShareInvestorId(e.target.value)}
-          placeholder="Investor user UUID (optional)"
-          className="w-full rounded border border-zinc-700 bg-transparent p-2 font-mono text-xs"
-        />
-        <select
-          value={sharePermission}
-          onChange={(e) => setSharePermission(e.target.value)}
-          className="w-full rounded border border-zinc-700 bg-transparent p-2"
-        >
-          <option value="summary_only">Summary only</option>
-          <option value="documents_view">Documents view (short-lived URLs)</option>
-          <option value="documents_download">Documents download (longer URLs)</option>
-        </select>
-        <input
-          value={shareExpiresDays}
-          onChange={(e) => setShareExpiresDays(e.target.value)}
-          type="number"
-          min={1}
-          placeholder="Expires in days (optional)"
-          className="w-full rounded border border-zinc-700 bg-transparent p-2"
-        />
-        <button
-          className="rounded border border-zinc-700 px-4 py-2 disabled:opacity-50"
-          disabled={!canSubmitShare}
-        >
-          Send Official Copy / Grant Access
-        </button>
-      </form>
-
-      <div className="rounded-xl border border-zinc-800 bg-soft p-4">
-        <button className="rounded border border-zinc-700 px-4 py-2" onClick={recomputeMatches}>
-          Recompute Investor Matches
-        </button>
-      </div>
-
-      {message ? <p className="text-sm text-zinc-400">{message}</p> : null}
+      {message ? <p className="text-sm text-ink-muted">{message}</p> : null}
     </div>
   );
 }

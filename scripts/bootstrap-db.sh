@@ -27,6 +27,6 @@ echo "Applying supabase/00_bootstrap_profiles.sql ..."
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$ROOT/supabase/00_bootstrap_profiles.sql"
 
 echo ""
-echo "Profiles + RLS are in place. For the rest of the app (packages, marketplace, etc.), run supabase/FULL_SETUP.sql once in the SQL editor if you have not already."
+echo "Profiles + RLS are in place. Run supabase/phase11_plan_tiers_v2.sql (npm run db:phase11) for plan tier v2 + sales_inquiries."
 echo "If psql is available, you can also run: psql \"\$DATABASE_URL\" -v ON_ERROR_STOP=0 -f \"$ROOT/supabase/FULL_SETUP.sql\""
 echo "Done."

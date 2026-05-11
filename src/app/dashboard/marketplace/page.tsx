@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 export default async function MarketplacePage() {
   const { user, profile } = await guardDashboard();
   if (profile.role === "founder") {
-    await guardDashboard({ role: "founder", minPlan: "investor_ready" });
+    await guardDashboard({ role: "founder", minPlan: "verified_founder" });
   }
 
   const supabase = await createClient();
@@ -45,7 +45,7 @@ export default async function MarketplacePage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-3xl font-semibold">Curated Marketplace</h1>
+      <h1 className="font-display text-3xl text-ink">Curated Marketplace</h1>
       <Card title="Match Engine">
         Investor-founder matching uses industry, region, stage, and ticket compatibility.
       </Card>
@@ -53,7 +53,7 @@ export default async function MarketplacePage() {
         Tracked states: sent, viewed, interested, declined, contacted.
       </Card>
       <Card title="Top Matches">
-        <div className="space-y-2 text-sm text-zinc-300">
+        <div className="space-y-2 text-sm text-ink-body">
           {rows.length === 0 ? (
             <p>No matches yet. Run matchmaking from founder workspace.</p>
           ) : (
@@ -67,7 +67,7 @@ export default async function MarketplacePage() {
         </div>
       </Card>
       <Card title="Interaction Timeline">
-        <div className="space-y-2 text-sm text-zinc-300">
+        <div className="space-y-2 text-sm text-ink-body">
           {timeline.length === 0 ? (
             <p>No interactions yet.</p>
           ) : (

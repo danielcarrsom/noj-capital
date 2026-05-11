@@ -1,5 +1,13 @@
 export type UserRole = "founder" | "investor" | "admin";
-export type PlanTier = "free" | "investor_ready" | "growth";
+
+/** Billing / access tier (see supabase/phase11_plan_tiers_v2.sql). */
+export type PlanTier =
+  | "free_founder"
+  | "verified_founder"
+  | "free_investor"
+  | "investor_pro"
+  | "institutional";
+
 export type StartupStage =
   | "idea"
   | "pre_seed"
@@ -32,6 +40,8 @@ export interface FounderApplication {
   useOfFunds: string;
   previousFundingRaised: number;
 }
+
+export type SubscriptionCheckoutPlan = "verified_founder" | "investor_pro";
 
 export interface StartupPackage {
   id: string;

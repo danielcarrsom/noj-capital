@@ -9,10 +9,10 @@ export function Button({ className, variant = "primary", ...props }: Props) {
   return (
     <button
       className={clsx(
-        "rounded-lg border px-4 py-2 text-sm font-medium transition",
+        "rounded-full border px-4 py-2 text-sm font-semibold transition",
         variant === "primary"
-          ? "border-white bg-white text-black hover:bg-zinc-200"
-          : "border-zinc-700 bg-transparent text-white hover:border-zinc-500",
+          ? "border-ink-primary bg-ink-primary text-on-primary hover:bg-ink-active"
+          : "border-hairline-strong bg-transparent text-ink hover:border-ink-primary hover:bg-surface-strong",
         className
       )}
       {...props}

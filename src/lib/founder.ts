@@ -18,7 +18,8 @@ export async function requireUserRole(role: "founder" | "investor" | "admin") {
     .select("role,plan_tier")
     .eq("id", auth.user.id)
     .single();
-  if (!profile || profile.role !== role) return null;
+  // Admin bypasses role checks — they can access any role-gated route.
+  if (!profile || (profile.role !== role && profile.role !== "admin")) return null;
   return { ...auth, profile };
 }
 

@@ -50,7 +50,6 @@ export function ResetPasswordForm() {
           return;
         }
 
-        /** Legacy implicit recovery (URL fragment) — still client-only when Supabase uses hash tokens. */
         const hash = typeof window !== "undefined" ? window.location.hash : "";
         const looksRecoveryFragment =
           hash.includes("type=recovery") ||
@@ -130,22 +129,22 @@ export function ResetPasswordForm() {
   }
 
   if (phase === "checking") {
-    return <p className="text-sm text-zinc-400">Checking session…</p>;
+    return <p className="text-sm text-ink-muted">Checking session…</p>;
   }
 
   if (phase === "invalid") {
     return (
       <div className="space-y-4">
-        <p className="rounded border border-red-900/50 bg-red-950/30 p-3 text-sm text-red-100">
+        <p className="rounded-lg border border-semantic-error/35 bg-red-950/35 p-3 text-sm text-semantic-error">
           You don&apos;t have an active password recovery session. Open the link from your email again, or request a new
           reset link.
         </p>
-        <p className="text-sm text-zinc-400">
-          <Link href="/auth/forgot-password" className="text-white underline underline-offset-2">
+        <p className="text-[14px] text-ink-muted">
+          <Link href="/auth/forgot-password" className="font-medium text-ink-primary underline-offset-2 hover:underline">
             Request a new link
           </Link>{" "}
           or{" "}
-          <Link href="/auth/sign-in" className="text-white underline underline-offset-2">
+          <Link href="/auth/sign-in" className="font-medium text-ink-primary underline-offset-2 hover:underline">
             sign in
           </Link>
           .
@@ -158,14 +157,14 @@ export function ResetPasswordForm() {
     return (
       <div className="space-y-4">
         {message ? (
-          <p className="rounded border border-red-900/50 bg-red-950/30 p-3 text-sm text-red-100">{message}</p>
+          <p className="rounded-lg border border-semantic-error/35 bg-red-950/35 p-3 text-sm text-semantic-error">{message}</p>
         ) : (
-          <p className="rounded border border-red-900/50 bg-red-950/30 p-3 text-sm text-red-100">
+          <p className="rounded-lg border border-semantic-error/35 bg-red-950/35 p-3 text-sm text-semantic-error">
             Could not complete password recovery.
           </p>
         )}
-        <p className="text-sm text-zinc-400">
-          <Link href="/auth/forgot-password" className="text-white underline underline-offset-2">
+        <p className="text-[14px] text-ink-muted">
+          <Link href="/auth/forgot-password" className="font-medium text-ink-primary underline-offset-2 hover:underline">
             Request a new reset link
           </Link>
         </p>
@@ -176,7 +175,7 @@ export function ResetPasswordForm() {
   return (
     <form onSubmit={(ev) => void onSubmit(ev)} className="space-y-4">
       {message ? (
-        <p className="rounded border border-red-900/50 bg-red-950/30 p-3 text-sm text-red-100">{message}</p>
+        <p className="rounded-lg border border-semantic-error/35 bg-red-950/35 p-3 text-sm text-semantic-error">{message}</p>
       ) : null}
       <input
         name="password"
@@ -185,7 +184,7 @@ export function ResetPasswordForm() {
         autoComplete="new-password"
         placeholder="New password"
         minLength={8}
-        className="w-full rounded border border-zinc-700 bg-transparent p-2 text-white placeholder:text-zinc-500"
+        className="ds-input"
       />
       <input
         name="confirm"
@@ -194,17 +193,13 @@ export function ResetPasswordForm() {
         autoComplete="new-password"
         placeholder="Confirm new password"
         minLength={8}
-        className="w-full rounded border border-zinc-700 bg-transparent p-2 text-white placeholder:text-zinc-500"
+        className="ds-input"
       />
-      <button
-        type="submit"
-        disabled={submitting}
-        className="rounded bg-white px-4 py-2 text-black disabled:opacity-50"
-      >
+      <button type="submit" disabled={submitting} className="ds-btn-primary disabled:opacity-50">
         {submitting ? "Updating…" : "Update password"}
       </button>
-      <p className="text-sm text-zinc-400">
-        <Link href="/auth/sign-in" className="text-white underline underline-offset-2">
+      <p className="text-[14px] text-ink-muted">
+        <Link href="/auth/sign-in" className="font-medium text-ink-primary underline-offset-2 hover:underline">
           Cancel and sign in
         </Link>
       </p>

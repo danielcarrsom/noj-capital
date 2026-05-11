@@ -30,7 +30,7 @@ export default async function PackageVersionHistoryPage({ params }: Props) {
       <Link href="/portal/founder/summaries" className="font-[family-name:var(--font-dm-mono)] text-xs uppercase tracking-widest text-noj-dim hover:text-noj-white">
         ← All packages
       </Link>
-      <h1 className="mt-6 text-2xl font-semibold">Version history</h1>
+      <h1 className="font-display mt-6 text-2xl tracking-tight text-ink">Version history</h1>
       <p className="mt-2 font-[family-name:var(--font-dm-mono)] text-sm text-noj-dim">
         Package {pkg.id.slice(0, 8)}… · Current v{pkg.version} · Readiness {pkg.readiness_score} ·{" "}
         <span className="capitalize">{String(pkg.status).replaceAll("_", " ")}</span>

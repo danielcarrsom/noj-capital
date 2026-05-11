@@ -7,9 +7,42 @@
 }
 
 body {
-  @apply bg-surface text-ink antialiased;
+  @apply min-h-screen bg-canvas font-sans text-ink antialiased;
+  letter-spacing: 0.01em;
 }
 
 a {
-  @apply text-ink transition hover:text-muted;
+  @apply text-ink-primary underline-offset-4 transition hover:text-ink;
+}
+
+@layer components {
+  .ds-input {
+    @apply h-11 w-full rounded-lg border border-hairline-strong bg-surface-card px-4 py-2.5 text-[15px] tracking-wide text-ink outline-none transition placeholder:text-ink-muted-soft focus:border-ink-primary focus:ring-1 focus:ring-ink-primary;
+  }
+  .ds-input-select {
+    @apply ds-input appearance-none bg-surface-card;
+  }
+  .ds-btn-primary {
+    @apply inline-flex h-10 items-center justify-center rounded-full bg-ink-primary px-5 text-[15px] font-semibold tracking-wide text-on-primary transition hover:bg-ink-active;
+  }
+  .ds-btn-outline {
+    @apply inline-flex h-10 items-center justify-center rounded-full border border-hairline-strong bg-transparent px-5 text-[15px] font-semibold tracking-wide text-ink transition hover:border-ink-primary hover:bg-surface-strong;
+  }
+  .ds-badge {
+    @apply inline-flex rounded-full border border-hairline bg-surface-strong px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-ink-muted;
+  }
+  .ds-card {
+    @apply rounded-2xl border border-hairline bg-surface-card p-6 shadow-card;
+  }
+  .ds-pre {
+    @apply overflow-x-auto rounded-xl border border-hairline bg-canvas-soft p-4 text-left font-mono text-[13px] leading-relaxed text-ink-body shadow-card;
+  }
+}
+
+@layer utilities {
+  .font-display {
+    font-family: var(--font-inter), Inter, ui-sans-serif, system-ui, sans-serif;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+  }
 }

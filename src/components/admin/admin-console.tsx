@@ -36,7 +36,14 @@ type Analytics = {
     completed_payments: number;
     one_time_revenue_cents: number;
     mrr_cents: number;
-    plans: { free: number; investor_ready: number; growth: number };
+    plans: {
+      free_founder: number;
+      verified_founder: number;
+      free_investor: number;
+      investor_pro: number;
+      institutional: number;
+      unset: number;
+    };
   };
   trend_14d: Array<{ date: string; interactions: number; shares: number }>;
 };
@@ -208,17 +215,17 @@ export function AdminConsole() {
 
   return (
     <div className="space-y-4">
-      <div className="rounded-xl border border-zinc-800 bg-soft p-4">
-        <button className="rounded border border-zinc-700 px-3 py-2" onClick={loadAll}>
+      <div className="rounded-2xl border border-hairline bg-surface-card shadow-card p-4">
+        <button className="rounded border border-hairline-strong px-3 py-2" onClick={loadAll}>
           Load Admin Data
         </button>
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">
-        <div className="rounded-xl border border-zinc-800 bg-soft p-4">
+        <div className="rounded-2xl border border-hairline bg-surface-card shadow-card p-4">
           <h2 className="mb-2 text-lg font-semibold">Pipeline Analytics</h2>
           {analytics ? (
-            <div className="space-y-1 text-sm text-zinc-300">
+            <div className="space-y-1 text-sm text-ink-body">
               <p>Founders: {analytics.pipeline.founders}</p>
               <p>Investors: {analytics.pipeline.investors}</p>
               <p>Total packages: {analytics.pipeline.total_packages}</p>
@@ -226,13 +233,13 @@ export function AdminConsole() {
               <p>High-readiness (80+): {analytics.pipeline.high_readiness_packages}</p>
             </div>
           ) : (
-            <p className="text-sm text-zinc-500">Load data to view analytics.</p>
+            <p className="text-sm text-ink-muted-soft">Load data to view analytics.</p>
           )}
         </div>
-        <div className="rounded-xl border border-zinc-800 bg-soft p-4">
+        <div className="rounded-2xl border border-hairline bg-surface-card shadow-card p-4">
           <h2 className="mb-2 text-lg font-semibold">Review SLA</h2>
           {analytics ? (
-            <div className="space-y-1 text-sm text-zinc-300">
+            <div className="space-y-1 text-sm text-ink-body">
               <p>Under review docs: {analytics.review.under_review_documents}</p>
               <p>Action required docs: {analytics.review.action_required_documents}</p>
               <p>Avg review age (hours): {analytics.review.avg_review_age_hours}</p>
@@ -243,13 +250,13 @@ export function AdminConsole() {
               </p>
             </div>
           ) : (
-            <p className="text-sm text-zinc-500">Load data to view analytics.</p>
+            <p className="text-sm text-ink-muted-soft">Load data to view analytics.</p>
           )}
         </div>
-        <div className="rounded-xl border border-zinc-800 bg-soft p-4">
+        <div className="rounded-2xl border border-hairline bg-surface-card shadow-card p-4">
           <h2 className="mb-2 text-lg font-semibold">Conversion</h2>
           {analytics ? (
-            <div className="space-y-1 text-sm text-zinc-300">
+            <div className="space-y-1 text-sm text-ink-body">
               <p>Sent shares: {analytics.conversion.sent_shares}</p>
               <p>Viewed shares: {analytics.conversion.viewed_shares}</p>
               <p>Interested shares: {analytics.conversion.interested_shares}</p>
@@ -257,109 +264,112 @@ export function AdminConsole() {
               <p>Interest rate: {analytics.conversion.interest_rate}%</p>
             </div>
           ) : (
-            <p className="text-sm text-zinc-500">Load data to view analytics.</p>
+            <p className="text-sm text-ink-muted-soft">Load data to view analytics.</p>
           )}
         </div>
-        <div className="rounded-xl border border-zinc-800 bg-soft p-4">
+        <div className="rounded-2xl border border-hairline bg-surface-card shadow-card p-4">
           <h2 className="mb-2 text-lg font-semibold">Billing Metrics</h2>
           {analytics ? (
-            <div className="space-y-1 text-sm text-zinc-300">
+            <div className="space-y-1 text-sm text-ink-body">
               <p>Completed payments: {analytics.billing.completed_payments}</p>
               <p>One-time revenue: ${(analytics.billing.one_time_revenue_cents / 100).toFixed(2)}</p>
               <p>MRR: ${(analytics.billing.mrr_cents / 100).toFixed(2)}</p>
               <p>
-                Plans: Free {analytics.billing.plans.free} | Investor-ready{" "}
-                {analytics.billing.plans.investor_ready} | Growth{" "}
-                {analytics.billing.plans.growth}
+                Plans: Free founder {analytics.billing.plans.free_founder} · Verified{" "}
+                {analytics.billing.plans.verified_founder} · Free investor {analytics.billing.plans.free_investor} · Pro{" "}
+                {analytics.billing.plans.investor_pro} · Institutional {analytics.billing.plans.institutional} · Unset{" "}
+                {analytics.billing.plans.unset}
               </p>
             </div>
           ) : (
-            <p className="text-sm text-zinc-500">Load data to view analytics.</p>
+            <p className="text-sm text-ink-muted-soft">Load data to view analytics.</p>
           )}
         </div>
       </div>
 
-      <form onSubmit={addResource} className="grid gap-2 rounded-xl border border-zinc-800 bg-soft p-4 md:grid-cols-2">
+      <form onSubmit={addResource} className="grid gap-2 rounded-2xl border border-hairline bg-surface-card shadow-card p-4 md:grid-cols-2">
         <h2 className="md:col-span-2 text-lg font-semibold">FINPREP Resource CRUD</h2>
-        <input name="category" placeholder="Category" className="rounded border border-zinc-700 bg-transparent p-2" required />
-        <input name="title" placeholder="Title" className="rounded border border-zinc-700 bg-transparent p-2" required />
-        <input name="content_link" placeholder="Content URL" className="rounded border border-zinc-700 bg-transparent p-2" required />
-        <input name="difficulty" placeholder="Difficulty" className="rounded border border-zinc-700 bg-transparent p-2" />
-        <input name="resource_type" placeholder="article or video" className="rounded border border-zinc-700 bg-transparent p-2" />
-        <input name="tags" placeholder="tag1, tag2" className="rounded border border-zinc-700 bg-transparent p-2" />
-        <textarea name="description" placeholder="Description" className="rounded border border-zinc-700 bg-transparent p-2 md:col-span-2" />
-        <button className="rounded bg-white px-4 py-2 text-black md:col-span-2">Create Resource</button>
-        <div className="md:col-span-2 text-xs text-zinc-400">
+        <input name="category" placeholder="Category" className="rounded border border-hairline-strong bg-transparent p-2" required />
+        <input name="title" placeholder="Title" className="rounded border border-hairline-strong bg-transparent p-2" required />
+        <input name="content_link" placeholder="Content URL" className="rounded border border-hairline-strong bg-transparent p-2" required />
+        <input name="difficulty" placeholder="Difficulty" className="rounded border border-hairline-strong bg-transparent p-2" />
+        <input name="resource_type" placeholder="article or video" className="rounded border border-hairline-strong bg-transparent p-2" />
+        <input name="tags" placeholder="tag1, tag2" className="rounded border border-hairline-strong bg-transparent p-2" />
+        <textarea name="description" placeholder="Description" className="rounded border border-hairline-strong bg-transparent p-2 md:col-span-2" />
+        <button type="submit" className="ds-btn-primary md:col-span-2">
+          Create Resource
+        </button>
+        <div className="md:col-span-2 text-xs text-ink-muted">
           Existing resources: {resources.length}
         </div>
       </form>
 
-      <div className="rounded-xl border border-zinc-800 bg-soft p-4">
+      <div className="rounded-2xl border border-hairline bg-surface-card shadow-card p-4">
         <h2 className="mb-2 text-lg font-semibold">Document Review Queue</h2>
         <div className="mb-3 space-y-2">
           <input
             value={bulkDocumentIds}
             onChange={(e) => setBulkDocumentIds(e.target.value)}
             placeholder="Bulk document IDs (comma separated UUIDs)"
-            className="w-full rounded border border-zinc-700 bg-transparent p-2 text-sm"
+            className="w-full rounded border border-hairline-strong bg-transparent p-2 text-sm"
           />
           <div className="flex gap-2">
-            <button className="rounded border border-zinc-700 px-2 py-1" onClick={() => bulkPatchDocuments("under_review")}>Bulk Under Review</button>
-            <button className="rounded border border-zinc-700 px-2 py-1" onClick={() => bulkPatchDocuments("verified")}>Bulk Verify</button>
-            <button className="rounded border border-zinc-700 px-2 py-1" onClick={() => bulkPatchDocuments("action_required")}>Bulk Action Required</button>
+            <button className="rounded border border-hairline-strong px-2 py-1" onClick={() => bulkPatchDocuments("under_review")}>Bulk Under Review</button>
+            <button className="rounded border border-hairline-strong px-2 py-1" onClick={() => bulkPatchDocuments("verified")}>Bulk Verify</button>
+            <button className="rounded border border-hairline-strong px-2 py-1" onClick={() => bulkPatchDocuments("action_required")}>Bulk Action Required</button>
           </div>
         </div>
         <div className="space-y-2 text-sm">
           {documents.slice(0, 20).map((doc) => (
-            <div key={doc.id} className="flex flex-wrap items-center gap-2 rounded border border-zinc-800 p-2">
+            <div key={doc.id} className="flex flex-wrap items-center gap-2 rounded border border-hairline-strong p-2">
               <span>{doc.document_type}</span>
-              <span className="text-zinc-400">{doc.status}</span>
-              <button className="rounded border border-zinc-700 px-2 py-1" onClick={() => patchDocument(doc.id, "under_review")}>Under Review</button>
-              <button className="rounded border border-zinc-700 px-2 py-1" onClick={() => patchDocument(doc.id, "verified")}>Verify</button>
-              <button className="rounded border border-zinc-700 px-2 py-1" onClick={() => patchDocument(doc.id, "action_required")}>Action Required</button>
+              <span className="text-ink-muted">{doc.status}</span>
+              <button className="rounded border border-hairline-strong px-2 py-1" onClick={() => patchDocument(doc.id, "under_review")}>Under Review</button>
+              <button className="rounded border border-hairline-strong px-2 py-1" onClick={() => patchDocument(doc.id, "verified")}>Verify</button>
+              <button className="rounded border border-hairline-strong px-2 py-1" onClick={() => patchDocument(doc.id, "action_required")}>Action Required</button>
             </div>
           ))}
         </div>
       </div>
 
-      <div className="rounded-xl border border-zinc-800 bg-soft p-4">
+      <div className="rounded-2xl border border-hairline bg-surface-card shadow-card p-4">
         <h2 className="mb-2 text-lg font-semibold">Package Review Queue</h2>
         <div className="mb-3 space-y-2">
           <input
             value={bulkPackageIds}
             onChange={(e) => setBulkPackageIds(e.target.value)}
             placeholder="Bulk package IDs (comma separated UUIDs)"
-            className="w-full rounded border border-zinc-700 bg-transparent p-2 text-sm"
+            className="w-full rounded border border-hairline-strong bg-transparent p-2 text-sm"
           />
           <div className="flex gap-2">
-            <button className="rounded border border-zinc-700 px-2 py-1" onClick={() => bulkPatchPackages("under_review")}>Bulk Under Review</button>
-            <button className="rounded border border-zinc-700 px-2 py-1" onClick={() => bulkPatchPackages("ready")}>Bulk Ready</button>
-            <button className="rounded border border-zinc-700 px-2 py-1" onClick={() => bulkPatchPackages("shared")}>Bulk Shared</button>
+            <button className="rounded border border-hairline-strong px-2 py-1" onClick={() => bulkPatchPackages("under_review")}>Bulk Under Review</button>
+            <button className="rounded border border-hairline-strong px-2 py-1" onClick={() => bulkPatchPackages("ready")}>Bulk Ready</button>
+            <button className="rounded border border-hairline-strong px-2 py-1" onClick={() => bulkPatchPackages("shared")}>Bulk Shared</button>
           </div>
         </div>
         <div className="space-y-2 text-sm">
           {packages.slice(0, 20).map((pkg) => (
-            <div key={pkg.id} className="flex flex-wrap items-center gap-2 rounded border border-zinc-800 p-2">
+            <div key={pkg.id} className="flex flex-wrap items-center gap-2 rounded border border-hairline-strong p-2">
               <span>{pkg.id.slice(0, 8)}</span>
-              <span className="text-zinc-400">{pkg.status}</span>
-              <span className="text-zinc-500">score {pkg.readiness_score}</span>
-              <button className="rounded border border-zinc-700 px-2 py-1" onClick={() => patchPackage(pkg.id, "under_review")}>Under Review</button>
-              <button className="rounded border border-zinc-700 px-2 py-1" onClick={() => patchPackage(pkg.id, "ready")}>Ready</button>
-              <button className="rounded border border-zinc-700 px-2 py-1" onClick={() => patchPackage(pkg.id, "shared")}>Shared</button>
+              <span className="text-ink-muted">{pkg.status}</span>
+              <span className="text-ink-muted-soft">score {pkg.readiness_score}</span>
+              <button className="rounded border border-hairline-strong px-2 py-1" onClick={() => patchPackage(pkg.id, "under_review")}>Under Review</button>
+              <button className="rounded border border-hairline-strong px-2 py-1" onClick={() => patchPackage(pkg.id, "ready")}>Ready</button>
+              <button className="rounded border border-hairline-strong px-2 py-1" onClick={() => patchPackage(pkg.id, "shared")}>Shared</button>
             </div>
           ))}
         </div>
       </div>
 
-      <div className="rounded-xl border border-zinc-800 bg-soft p-4">
+      <div className="rounded-2xl border border-hairline bg-surface-card shadow-card p-4">
         <h2 className="mb-2 text-lg font-semibold">User Role/Plan Moderation</h2>
         <div className="space-y-2 text-sm">
           {users.slice(0, 20).map((u) => (
-            <div key={u.id} className="flex flex-wrap items-center gap-2 rounded border border-zinc-800 p-2">
+            <div key={u.id} className="flex flex-wrap items-center gap-2 rounded border border-hairline-strong p-2">
               <span>{u.id.slice(0, 8)}</span>
               <select
                 defaultValue={u.role}
-                className="rounded border border-zinc-700 bg-transparent p-1"
+                className="rounded border border-hairline-strong bg-transparent p-1"
                 onChange={(e) => patchUser(u.id, e.target.value, u.plan_tier)}
               >
                 <option value="founder">founder</option>
@@ -368,64 +378,66 @@ export function AdminConsole() {
               </select>
               <select
                 defaultValue={u.plan_tier}
-                className="rounded border border-zinc-700 bg-transparent p-1"
+                className="rounded border border-hairline-strong bg-transparent p-1"
                 onChange={(e) => patchUser(u.id, u.role, e.target.value)}
               >
-                <option value="free">free</option>
-                <option value="investor_ready">investor_ready</option>
-                <option value="growth">growth</option>
+                <option value="free_founder">free_founder</option>
+                <option value="verified_founder">verified_founder</option>
+                <option value="free_investor">free_investor</option>
+                <option value="investor_pro">investor_pro</option>
+                <option value="institutional">institutional</option>
               </select>
             </div>
           ))}
         </div>
       </div>
 
-      <form onSubmit={patchScopes} className="rounded-xl border border-zinc-800 bg-soft p-4 space-y-2">
+      <form onSubmit={patchScopes} className="rounded-2xl border border-hairline bg-surface-card shadow-card p-4 space-y-2">
         <h2 className="text-lg font-semibold">Scoped Admin Permissions</h2>
         <input
           value={scopeUserId}
           onChange={(e) => setScopeUserId(e.target.value)}
           placeholder="Admin user UUID"
-          className="w-full rounded border border-zinc-700 bg-transparent p-2"
+          className="w-full rounded border border-hairline-strong bg-transparent p-2"
           required
         />
         <input
           value={scopeText}
           onChange={(e) => setScopeText(e.target.value)}
           placeholder="Scopes: super_admin, content_admin, review_admin, user_admin, billing_admin"
-          className="w-full rounded border border-zinc-700 bg-transparent p-2"
+          className="w-full rounded border border-hairline-strong bg-transparent p-2"
           required
         />
-        <button className="rounded border border-zinc-700 px-3 py-2">Update Scopes</button>
-        <div className="text-xs text-zinc-500">Configured scope rows: {scopes.length}</div>
+        <button className="rounded border border-hairline-strong px-3 py-2">Update Scopes</button>
+        <div className="text-xs text-ink-muted-soft">Configured scope rows: {scopes.length}</div>
       </form>
 
-      <div className="rounded-xl border border-zinc-800 bg-soft p-4">
+      <div className="rounded-2xl border border-hairline bg-surface-card shadow-card p-4">
         <h2 className="mb-2 text-lg font-semibold">Admin Audit History</h2>
         <div className="mb-3 grid gap-2 md:grid-cols-4">
           <input
             value={auditActionFilter}
             onChange={(e) => setAuditActionFilter(e.target.value)}
             placeholder="Filter action"
-            className="rounded border border-zinc-700 bg-transparent p-2 text-sm"
+            className="rounded border border-hairline-strong bg-transparent p-2 text-sm"
           />
           <input
             value={auditTargetFilter}
             onChange={(e) => setAuditTargetFilter(e.target.value)}
             placeholder="Filter target_type"
-            className="rounded border border-zinc-700 bg-transparent p-2 text-sm"
+            className="rounded border border-hairline-strong bg-transparent p-2 text-sm"
           />
           <input
             value={auditActorFilter}
             onChange={(e) => setAuditActorFilter(e.target.value)}
             placeholder="Filter actor_user_id"
-            className="rounded border border-zinc-700 bg-transparent p-2 text-sm"
+            className="rounded border border-hairline-strong bg-transparent p-2 text-sm"
           />
           <div className="flex gap-2">
-            <button className="rounded border border-zinc-700 px-2 py-1" onClick={loadAuditFiltered}>
+            <button className="rounded border border-hairline-strong px-2 py-1" onClick={loadAuditFiltered}>
               Apply
             </button>
-            <button className="rounded border border-zinc-700 px-2 py-1" onClick={exportAuditCsv}>
+            <button className="rounded border border-hairline-strong px-2 py-1" onClick={exportAuditCsv}>
               Export CSV
             </button>
           </div>
@@ -439,7 +451,7 @@ export function AdminConsole() {
         </div>
       </div>
 
-      {message ? <p className="text-sm text-zinc-400">{message}</p> : null}
+      {message ? <p className="text-sm text-ink-muted">{message}</p> : null}
     </div>
   );
 }

@@ -3,10 +3,10 @@ import "./marketing.css";
 import { Inter } from "next/font/google";
 import type { ReactNode } from "react";
 
-const sans = Inter({
+const inter = Inter({
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  variable: "--font-marketing-sans",
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-inter",
   display: "swap",
   adjustFontFallback: true
 });
@@ -18,8 +18,8 @@ export const metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={sans.variable}>
-      <body className={`${sans.className} antialiased`}>{children}</body>
+    <html lang="en" className={inter.variable}>
+      <body className={`${inter.className} antialiased`}>{children}</body>
     </html>
   );
 }

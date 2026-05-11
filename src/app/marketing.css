@@ -1,25 +1,21 @@
-/* Light marketing homepage — scoped so `globals.css` dark shell stays for app routes */
+/* Revolut-style marketing shell — dark, precise, sans-forward */
 .marketing-root {
-  font-family: var(--font-marketing-sans), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-inter), Inter, ui-sans-serif, system-ui, sans-serif;
   letter-spacing: 0.01em;
 }
 
-.marketing-root .font-display {
-  font-family: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
-  font-weight: 300;
-}
-
 .marketing-root a.marketing-link {
-  color: #0c0a09;
+  color: #d4d4d8;
+  text-decoration: none;
   transition: color 0.15s ease;
 }
 
 .marketing-root a.marketing-link:hover {
-  color: #292524;
+  color: #ffffff;
 }
 
 .marketing-root .orb-bloom {
-  filter: blur(64px);
-  opacity: 0.45;
+  filter: blur(72px);
+  opacity: 0.12;
   pointer-events: none;
 }

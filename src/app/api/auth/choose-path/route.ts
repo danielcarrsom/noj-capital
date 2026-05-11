@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { completeRoleAndStripeCheckout, isPaidCheckoutPlan } from "@/lib/auth-paid-checkout";
 import { createClient } from "@/lib/supabase/server";
 
 const schema = z.object({
-  path: z.enum(["founder", "investor"])
+  path: z.enum(["founder", "investor"]),
+  plan: z.string().optional()
 });
 
 export async function POST(request: Request) {
@@ -19,20 +21,33 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid path" }, { status: 400 });
   }
 
-  const role = parsed.data.path === "founder" ? "founder" : "investor";
+  const requestedPlan = parsed.data.plan;
 
-  const { data: existing } = await supabase.from("profiles").select("plan_tier").eq("id", user.id).maybeSingle();
+  if (isPaidCheckoutPlan(requestedPlan)) {
+    const pathMatches =
+      (requestedPlan === "verified_founder" && parsed.data.path === "founder") ||
+      (requestedPlan === "investor_pro" && parsed.data.path === "investor");
+    if (!pathMatches) {
+      return NextResponse.json({ error: "Plan does not match selected role." }, { status: 400 });
+    }
+
+    const result = await completeRoleAndStripeCheckout(supabase, user, requestedPlan);
+    if (result.ok) {
+      return NextResponse.json({ ok: true, checkoutUrl: result.checkoutUrl });
+    }
+    if (result.phase === "profile") {
+      return NextResponse.json({ error: result.message }, { status: 400 });
+    }
+    return NextResponse.json({ error: result.message, next: result.next }, { status: 502 });
+  }
+
+  const role = parsed.data.path === "founder" ? "founder" : "investor";
+  const plan_tier = role === "founder" ? "free_founder" : "free_investor";
 
   const { error } = await supabase.from("profiles").upsert(
-    {
-      id: user.id,
-      role,
-      plan_tier: (existing?.plan_tier as "free" | "investor_ready" | "growth" | undefined) ?? "free",
-      updated_at: new Date().toISOString()
-    },
+    { id: user.id, role, plan_tier, updated_at: new Date().toISOString() },
     { onConflict: "id" }
   );
-
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
 
   if (role === "founder") {

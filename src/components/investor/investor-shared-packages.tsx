@@ -45,13 +45,13 @@ export function InvestorSharedPackages() {
 
   return (
     <div className="space-y-3 text-sm">
-      <button type="button" className="rounded border border-zinc-700 px-3 py-2" onClick={loadShared}>
+      <button type="button" className="ds-btn-outline" onClick={loadShared}>
         Refresh shared with me
       </button>
       <select
         value={selectedId}
         onChange={(e) => setSelectedId(e.target.value)}
-        className="ml-2 rounded border border-zinc-700 bg-transparent p-2"
+        className="ds-input-select ml-2 inline-block min-w-[12rem] py-2"
       >
         <option value="">Select package</option>
         {rows.map((r) => (
@@ -61,27 +61,23 @@ export function InvestorSharedPackages() {
         ))}
       </select>
       <div className="flex flex-wrap gap-2">
-        <button type="button" className="rounded border border-zinc-700 px-3 py-2" onClick={loadOverview}>
+        <button type="button" className="ds-btn-outline" onClick={loadOverview}>
           Load overview
         </button>
-        <button type="button" className="rounded border border-zinc-700 px-3 py-2" onClick={() => loadDocs(false)}>
+        <button type="button" className="ds-btn-outline" onClick={() => loadDocs(false)}>
           List documents
         </button>
-        <button type="button" className="rounded border border-zinc-700 px-3 py-2" onClick={() => loadDocs(true)}>
+        <button type="button" className="ds-btn-outline" onClick={() => loadDocs(true)}>
           List + signed URLs
         </button>
       </div>
       {overview ? (
-        <pre className="max-h-48 overflow-auto rounded border border-zinc-800 bg-black p-3 text-xs text-zinc-400">
-          {JSON.stringify(overview, null, 2)}
-        </pre>
+        <pre className="ds-pre max-h-48 overflow-y-auto">{JSON.stringify(overview, null, 2)}</pre>
       ) : null}
       {docs ? (
-        <pre className="max-h-48 overflow-auto rounded border border-zinc-800 bg-black p-3 text-xs text-zinc-400">
-          {JSON.stringify(docs, null, 2)}
-        </pre>
+        <pre className="ds-pre max-h-48 overflow-y-auto">{JSON.stringify(docs, null, 2)}</pre>
       ) : null}
-      {msg ? <p className="text-xs text-zinc-500">{msg}</p> : null}
+      {msg ? <p className="text-xs text-ink-muted-soft">{msg}</p> : null}
     </div>
   );
 }

@@ -1,13 +1,13 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
-import { getSupabasePublishableOrAnonKey, getSupabaseUrl } from "./env";
+import { getRawSupabaseUrlFromEnv, getSupabasePublishableOrAnonKey, normalizeSupabaseProjectUrl } from "./env";
 
 /**
  * Refreshes the Auth session and returns the response that carries updated cookies.
  * Call from root `middleware.ts` on every matched request (see Supabase Next.js SSR guide).
  */
 export async function updateSession(request: NextRequest) {
-  const url = getSupabaseUrl();
+  const url = normalizeSupabaseProjectUrl(getRawSupabaseUrlFromEnv());
   const key = getSupabasePublishableOrAnonKey();
   if (!url || !key) {
     return { response: NextResponse.next(), user: null as null };

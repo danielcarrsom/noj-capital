@@ -1,6 +1,10 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
-import { getSupabasePublishableOrAnonKey, getSupabaseUrl } from "@/lib/supabase/env";
+import {
+  getRawSupabaseUrlFromEnv,
+  getSupabasePublishableOrAnonKey,
+  normalizeSupabaseProjectUrl
+} from "@/lib/supabase/env";
 
 /**
  * Supabase client for Route Handlers that perform auth (sign-in / sign-up).
@@ -8,8 +12,8 @@ import { getSupabasePublishableOrAnonKey, getSupabaseUrl } from "@/lib/supabase/
  * otherwise the session is lost and middleware sends users back to sign-in.
  */
 export function createSupabaseAuthRouteClient(request: NextRequest, response: NextResponse) {
-  const url = getSupabaseUrl();
   const key = getSupabasePublishableOrAnonKey();
+  const url = normalizeSupabaseProjectUrl(getRawSupabaseUrlFromEnv());
   if (!url || !key) return null;
 
   return createServerClient(url, key, {

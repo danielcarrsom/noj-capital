@@ -41,42 +41,38 @@ export function AdminLoginForm({
   return (
     <form onSubmit={onSubmit} className="space-y-4">
       {!configured ? (
-        <p className="text-sm text-amber-200">
+        <p className="rounded-lg border border-hairline-strong bg-surface-strong p-3 text-sm text-ink-muted">
           Set ADMIN_EMAIL in the server environment to enable admin login.
         </p>
       ) : null}
       <div>
-        <label className="mb-1 block text-xs uppercase tracking-wide text-zinc-500">Email</label>
+        <label className="mb-1 block text-[11px] font-bold uppercase tracking-[0.12em] text-ink-muted">Email</label>
         <input
           type="email"
           name="email"
           value={adminEmail}
           readOnly
           required
-          className="w-full cursor-not-allowed rounded border border-zinc-700 bg-zinc-900/50 p-2 text-zinc-300"
+          className="ds-input cursor-not-allowed opacity-90"
           autoComplete="username"
         />
-        <p className="mt-1 text-xs text-zinc-500">Configured admin address (read-only).</p>
+        <p className="mt-1 text-[12px] text-ink-muted-soft">Configured admin address (read-only).</p>
       </div>
       <div>
-        <label className="mb-1 block text-xs uppercase tracking-wide text-zinc-500">Password</label>
+        <label className="mb-1 block text-[11px] font-bold uppercase tracking-[0.12em] text-ink-muted">Password</label>
         <input
           type="password"
           name="password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           required
-          className="w-full rounded border border-zinc-700 bg-transparent p-2"
+          className="ds-input"
           placeholder="Password"
           autoComplete="current-password"
         />
       </div>
-      {error ? <p className="text-sm text-red-400">{error}</p> : null}
-      <button
-        type="submit"
-        disabled={loading || !configured}
-        className="w-full rounded bg-white px-4 py-2 text-black disabled:opacity-50"
-      >
+      {error ? <p className="text-sm text-semantic-error">{error}</p> : null}
+      <button type="submit" disabled={loading || !configured} className="ds-btn-primary w-full disabled:opacity-50">
         {loading ? "Signing in…" : "Sign in to admin"}
       </button>
     </form>

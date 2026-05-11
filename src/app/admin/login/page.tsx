@@ -29,27 +29,26 @@ export default async function AdminLoginPage() {
   }
 
   return (
-    <main className="min-h-screen bg-surface text-ink">
-      <header className="border-b border-zinc-900 px-6 py-4">
+    <main className="min-h-screen bg-canvas font-sans text-ink antialiased" style={{ colorScheme: "dark" }}>
+      <header className="border-b border-hairline bg-canvas px-6 py-4">
         <div className="mx-auto flex max-w-xl items-center justify-between">
-          <span className="text-sm font-semibold tracking-tight">NOJ Admin</span>
-          <Link href="/" className="text-sm text-muted hover:text-ink">
+          <span className="text-sm font-semibold tracking-tight text-ink-primary">NOJ Admin</span>
+          <Link href="/" className="text-sm text-ink-muted no-underline hover:text-ink-primary">
             Back to site
           </Link>
         </div>
       </header>
       <section className="mx-auto max-w-xl px-6 py-16">
-        <h1 className="text-2xl font-semibold">Admin sign in</h1>
-        <p className="mt-2 text-sm text-zinc-400">
+        <h1 className="font-display text-3xl tracking-tight text-ink">Admin sign in</h1>
+        <p className="mt-2 text-sm tracking-[0.01em] text-ink-body">
           Authenticate with Supabase Auth using the admin account email from the server environment.
         </p>
         {!hasSupabaseEnv ? (
-          <p className="mt-6 rounded border border-amber-900/60 bg-amber-950/30 p-3 text-sm text-amber-100">
-            Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to .env.local, then restart the dev
-            server.
+          <p className="mt-6 rounded-lg border border-hairline-strong bg-surface-strong p-3 text-sm text-ink-primary">
+            Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to .env.local, then restart the dev server.
           </p>
         ) : null}
-        <div className="mt-8 rounded-xl border border-zinc-800 bg-soft p-6">
+        <div className="mt-8 rounded-2xl border border-hairline bg-surface-card p-6 shadow-card">
           <AdminLoginForm adminEmail={adminEmail} configured={configured && hasSupabaseEnv} />
         </div>
       </section>

@@ -1,343 +1,270 @@
 import Link from "next/link";
+import { SiteHeader } from "@/components/layout/site-header";
+import { HomeScrollSection } from "@/components/marketing/home-scroll-section";
+import { NojScoreDial } from "@/components/marketing/noj-score-dial";
 
-function Nav() {
-  const links = [
-    { href: "/finprep", label: "FINPREP" },
-    { href: "/pricing", label: "Pricing" },
-    { href: "/about", label: "About" },
-    { href: "/contact", label: "Contact" }
-  ];
-
-  return (
-    <header className="sticky top-0 z-40 border-b border-[#e7e5e4] bg-[#f5f5f5]/90 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between px-6">
-        <Link href="/" className="marketing-link font-display text-lg tracking-tight text-[#0c0a09]">
-          NOJ Capital
-        </Link>
-
-        <nav className="hidden items-center gap-8 text-[15px] font-medium md:flex">
-          {links.map((item) => (
-            <Link key={item.href} href={item.href} className="marketing-link text-[#292524]">
-              {item.label}
-            </Link>
-          ))}
-        </nav>
-
-        <div className="flex items-center gap-3">
-          <Link
-            href="/auth/sign-in"
-            className="marketing-link hidden text-[15px] font-medium text-[#292524] sm:inline"
-          >
-            Log in
-          </Link>
-          <Link
-            href="/auth/sign-up"
-            className="inline-flex h-10 items-center rounded-full bg-[#292524] px-5 text-[15px] font-medium text-white transition hover:bg-[#0c0a09]"
-          >
-            Start free
-          </Link>
-
-          <details className="relative md:hidden">
-            <summary className="list-none cursor-pointer rounded-full border border-[#d6d3d1] px-3 py-2 text-sm font-medium text-[#292524] [&::-webkit-details-marker]:hidden">
-              Menu
-            </summary>
-            <div className="absolute right-0 top-12 z-50 w-48 rounded-xl border border-[#e7e5e4] bg-white p-2 shadow-[0_4px_16px_rgba(0,0,0,0.06)]">
-              {links.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className="marketing-link block rounded-lg px-3 py-2 text-sm text-[#292524] hover:bg-[#f0efed]"
-                >
-                  {item.label}
-                </Link>
-              ))}
-              <Link
-                href="/auth/sign-in"
-                className="marketing-link block rounded-lg px-3 py-2 text-sm text-[#292524] hover:bg-[#f0efed]"
-              >
-                Log in
-              </Link>
-            </div>
-          </details>
-        </div>
-      </div>
-    </header>
-  );
-}
-
-function GradientOrbs() {
-  return (
-    <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
-      <div
-        className="orb-bloom absolute -left-24 top-0 h-[min(28rem,50vw)] w-[min(28rem,50vw)] rounded-full bg-[#a7e5d3]"
-        style={{ transform: "translate(10%, -10%)" }}
-      />
-      <div
-        className="orb-bloom absolute right-[-10%] top-1/4 h-[min(24rem,45vw)] w-[min(24rem,45vw)] rounded-full bg-[#c8b8e0]"
-        style={{ opacity: 0.35 }}
-      />
-      <div
-        className="orb-bloom absolute bottom-0 left-1/3 h-[min(22rem,40vw)] w-[min(22rem,40vw)] rounded-full bg-[#f4c5a8]"
-        style={{ opacity: 0.38 }}
-      />
-      <div className="orb-bloom absolute right-1/4 top-[60%] h-72 w-72 rounded-full bg-[#a8c8e8]" style={{ opacity: 0.32 }} />
-    </div>
-  );
-}
+const canvasHero = "bg-[#060608]";
+const borderDark = "border-hairline/80";
 
 export default function HomePage() {
-  const pillars = [
-    {
-      title: "FINPREP",
-      subtitle: "Education",
-      body: "Structured curriculum by category and level so founders speak the same language as institutional investors."
-    },
-    {
-      title: "Founder workspace",
-      subtitle: "Readiness",
-      body: "Application, document checklist, pre-verification, and a readiness score aligned to how diligences actually run."
-    },
-    {
-      title: "Aligned marketplace",
-      subtitle: "Distribution",
-      body: "Curated matching and secure package sharing so the right capital sees the right story — not a cold blast."
-    }
-  ];
-
-  const logos = [
-    "Family offices",
-    "Regional funds",
-    "Accelerator networks",
-    "Corporate venture",
-    "Angel syndicates"
-  ];
-
   return (
-    <div
-      className="marketing-root min-h-screen bg-[#f5f5f5] text-[#0c0a09] antialiased"
-      style={{ colorScheme: "light" }}
-    >
-      <Nav />
+    <div className="marketing-root min-h-screen bg-canvas text-ink antialiased" style={{ colorScheme: "dark" }}>
+      <SiteHeader />
 
       <main>
-        <section className="relative overflow-hidden border-b border-[#e7e5e4] px-6 py-20 md:py-24">
-          <GradientOrbs />
-          <div className="relative mx-auto max-w-[1200px] text-center">
-            <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#777169]">
-              {"Investor readiness · Mexico & Latin America"}
+        {/* Hero */}
+        <section className={`relative overflow-hidden border-b ${borderDark} px-6 py-20 md:py-28 ${canvasHero}`}>
+          <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
+            <div className="absolute -left-24 top-0 h-[min(22rem,50vw)] w-[min(22rem,50vw)] rounded-full bg-white opacity-[0.04] blur-3xl" />
+            <div className="absolute bottom-[-20%] right-[-10%] h-72 w-72 rounded-full bg-white opacity-[0.035] blur-3xl" />
+          </div>
+          <div className="relative mx-auto max-w-content text-center">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-muted md:text-[12px]">
+              LATIN AMERICA&apos;S INVESTMENT READINESS STANDARD
             </p>
-            <h1 className="font-display mx-auto mt-6 max-w-4xl text-[clamp(2rem,6vw,4rem)] font-light leading-[1.05] tracking-[-0.04em] text-[#0c0a09]">
-              Bringing capital alignment into focus.
+            <h1 className="font-display mx-auto mt-6 max-w-4xl text-display-mega text-ink">
+              The platform that gets Latin American founders funded.
             </h1>
-            <p className="mx-auto mt-8 max-w-2xl text-[16px] leading-relaxed text-[#4e4e4e] md:text-[17px]">
-              NOJ Capital helps founders standardize financial, legal, governance, and business documentation — so
-              conversations with investors start from clarity, not from chaos.
+            <p className="mx-auto mt-8 max-w-2xl text-[16px] leading-relaxed tracking-[0.01em] text-ink-body md:text-[17px]">
+              NOJ Capital prepares, verifies, and scores LATAM startups — then connects them directly with the investors
+              who are ready to act.
             </p>
             <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
-              <Link
-                href="/auth/sign-up"
-                className="inline-flex h-10 items-center rounded-full bg-[#292524] px-6 text-[15px] font-medium text-white transition hover:bg-[#0c0a09]"
-              >
-                Start free
+              <Link href="/auth/sign-up" className="ds-btn-primary px-6">
+                Get your NOJ Score
               </Link>
-              <Link
-                href="/pricing"
-                className="inline-flex h-10 items-center rounded-full border border-[#d6d3d1] bg-transparent px-6 text-[15px] font-medium text-[#0c0a09] transition hover:border-[#292524]"
-              >
-                View pricing
+              <Link href="#how-it-works" className="ds-btn-outline px-6">
+                See how it works
               </Link>
             </div>
           </div>
         </section>
 
-        <section className="border-b border-[#e7e5e4] bg-[#fafafa] px-6 py-14">
-          <div className="mx-auto max-w-[1200px]">
-            <p className="text-center text-[12px] font-semibold uppercase tracking-[0.08em] text-[#777169]">
-              Built for teams who care about diligence quality
-            </p>
-            <ul className="mt-8 flex flex-wrap items-center justify-center gap-x-10 gap-y-4 text-[15px] font-medium text-[#4e4e4e]">
-              {logos.map((name) => (
-                <li key={name} className="text-[#292524]/80">
-                  {name}
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
+        {/* Three unfair advantages */}
+        <section className={`border-b ${borderDark} px-6 py-20 md:py-24 ${canvasHero}`}>
+          <div className="mx-auto max-w-content">
+            <HomeScrollSection>
+              <p className="text-center text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-muted md:text-[12px]">
+                EVERYTHING YOU NEED
+              </p>
+              <h2 className="font-display mt-4 text-center text-display-lg text-ink">One platform. Three unfair advantages.</h2>
+              <p className="mx-auto mt-5 max-w-3xl text-center text-[16px] leading-relaxed tracking-[0.01em] text-ink-body">
+                From your first document to your first investor meeting — NOJ Capital gives LATAM founders the
+                infrastructure, credibility, and access that used to be reserved for the few.
+              </p>
+            </HomeScrollSection>
 
-        <section className="px-6 py-20 md:py-24">
-          <div className="mx-auto max-w-[1200px]">
-            <h2 className="font-display text-center text-[clamp(1.75rem,4vw,2.25rem)] font-light tracking-[-0.02em] text-[#0c0a09]">
-              One platform, three motions
-            </h2>
-            <p className="mx-auto mt-4 max-w-2xl text-center text-[16px] text-[#4e4e4e]">
-              Learn the craft, assemble the package, meet the right counterparties — without losing the thread between
-              them.
-            </p>
             <div className="mt-14 grid gap-6 md:grid-cols-3">
-              {pillars.map((p) => (
-                <article
-                  key={p.title}
-                  className="rounded-2xl border border-[#e7e5e4] bg-white p-8 shadow-[0_4px_16px_rgba(0,0,0,0.04)] transition hover:shadow-[0_8px_24px_rgba(0,0,0,0.06)]"
-                >
-                  <span className="inline-flex rounded-full bg-[#f0efed] px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#292524]">
-                    {p.subtitle}
-                  </span>
-                  <h3 className="font-display mt-5 text-xl font-light tracking-tight text-[#0c0a09]">{p.title}</h3>
-                  <p className="mt-3 text-[15px] leading-relaxed text-[#4e4e4e]">{p.body}</p>
+              <HomeScrollSection delayMs={80} className="h-full">
+                <article className="flex h-full flex-col rounded-2xl border border-hairline bg-surface-card p-7 shadow-card transition hover:border-hairline-strong hover:shadow-card-hover md:p-8">
+                  <h3 className="font-display text-xl tracking-tight text-ink">FINPREP Education</h3>
+                  <p className="mt-4 flex-1 text-[15px] leading-relaxed tracking-[0.01em] text-ink-body">
+                    A structured digital library of videos and frameworks covering financial, legal, governance and
+                    government documents — exactly what investors expect.
+                  </p>
                 </article>
-              ))}
+              </HomeScrollSection>
+              <HomeScrollSection delayMs={160} className="h-full">
+                <article className="flex h-full flex-col rounded-2xl border border-black/10 bg-surface-dark p-7 text-on-dark shadow-lift transition hover:border-black/15 md:p-8">
+                  <h3 className="font-display text-xl tracking-tight text-on-dark">The NOJ Score</h3>
+                  <p className="mt-4 flex-1 text-[15px] leading-relaxed tracking-[0.01em] text-on-dark-soft">
+                    Our AI verifies your documents and generates a 0–100 investment readiness score across 4 dimensions.
+                    The first standardized startup rating for LATAM.
+                  </p>
+                </article>
+              </HomeScrollSection>
+              <HomeScrollSection delayMs={240} className="h-full">
+                <article className="flex h-full flex-col rounded-2xl border border-hairline bg-surface-card p-7 shadow-card transition hover:border-hairline-strong hover:shadow-card-hover md:p-8">
+                  <h3 className="font-display text-xl tracking-tight text-ink">Investor Marketplace</h3>
+                  <p className="mt-4 flex-1 text-[15px] leading-relaxed tracking-[0.01em] text-ink-body">
+                    Connect directly with matched VCs, accelerators, and angel investors. Your verified package and NOJ
+                    Score do the talking.
+                  </p>
+                </article>
+              </HomeScrollSection>
             </div>
           </div>
         </section>
 
-        <section className="border-y border-[#e7e5e4] bg-[#fafafa] px-6 py-20 md:py-24">
-          <div className="mx-auto grid max-w-[1200px] gap-12 lg:grid-cols-2 lg:items-center">
-            <div>
-              <h2 className="font-display text-[clamp(1.75rem,3.5vw,2.25rem)] font-light tracking-[-0.02em] text-[#0c0a09]">
-                Create, verify, and localize your narrative — in one calm workspace.
-              </h2>
-              <p className="mt-6 text-[16px] leading-relaxed text-[#4e4e4e]">
-                The same documents investors ask for in week three should not be invented in week three. NOJ Capital
-                keeps versions, evidence, and scoring in a single thread founders can actually maintain.
+        {/* NOJ Score */}
+        <section className={`border-b ${borderDark} px-6 py-20 md:py-24 ${canvasHero}`}>
+          <div className="mx-auto max-w-content">
+            <HomeScrollSection className="text-center">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-muted md:text-[12px]">THE NOJ SCORE</p>
+              <h2 className="font-display mt-4 text-display-lg text-ink">Not just prepared. Rated.</h2>
+              <p className="mx-auto mt-6 max-w-3xl text-[16px] leading-relaxed tracking-[0.01em] text-ink-body">
+                Every founder on NOJ Capital receives a 0–100 readiness score built from verified financial data, legal
+                documentation, governance structure, and market positioning. Think of it as a credit score for your
+                startup — one that investors across LATAM and the US actually trust.
               </p>
-              <ul className="mt-8 space-y-3 text-[15px] text-[#292524]">
-                <li className="flex gap-3">
-                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#a7e5d3]" aria-hidden />
-                  Checklist-driven uploads with reviewer states
-                </li>
-                <li className="flex gap-3">
-                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#c8b8e0]" aria-hidden />
-                  Readiness score tied to real diligence gaps
-                </li>
-                <li className="flex gap-3">
-                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#f4c5a8]" aria-hidden />
-                  Investor sharing with explicit permissions and expiry
-                </li>
-              </ul>
-            </div>
-            <div className="relative overflow-hidden rounded-3xl border border-[#e7e5e4] bg-[#fafafa] p-10 shadow-[0_4px_16px_rgba(0,0,0,0.04)]">
-              <div
-                className="pointer-events-none absolute -right-8 -top-8 h-48 w-48 rounded-full bg-[#e8b8c4] opacity-50 blur-3xl"
-                aria-hidden
-              />
-              <div
-                className="pointer-events-none absolute -bottom-10 left-0 h-56 w-56 rounded-full bg-[#a8c8e8] opacity-40 blur-3xl"
-                aria-hidden
-              />
-              <blockquote className="relative font-display text-2xl font-light leading-snug tracking-tight text-[#0c0a09]">
-                {
-                  '"We stopped improvising the data room. Conversations moved to terms, not to missing PDFs."'
-                }
-              </blockquote>
-              <p className="relative mt-6 text-[14px] text-[#777169]">Founder workspace</p>
-            </div>
-          </div>
-        </section>
+            </HomeScrollSection>
 
-        <section className="px-6 py-20 md:py-24">
-          <div className="mx-auto max-w-[1200px]">
-            <div className="grid gap-10 lg:grid-cols-2 lg:items-center">
-              <div>
-                <h2 className="font-display text-[clamp(1.75rem,3.5vw,2.25rem)] font-light tracking-[-0.02em] text-[#0c0a09]">
-                  Or wire your own workflows later.
-                </h2>
-                <p className="mt-4 text-[16px] leading-relaxed text-[#4e4e4e]">
-                  APIs for payments, documents, and marketplace actions are designed to stay boring: predictable
-                  shapes, explicit errors, and room to grow into your stack.
-                </p>
+            <HomeScrollSection className="mt-14 flex flex-col items-center" delayMs={100}>
+              <NojScoreDial />
+              <div className="mt-10 flex max-w-xl flex-wrap justify-center gap-2 sm:gap-3">
+                {[
+                  { label: "0–40 · Early Stage" },
+                  { label: "41–74 · Developing" },
+                  { label: "75–100 · Investor Ready" }
+                ].map((pill) => (
+                  <span
+                    key={pill.label}
+                    className="rounded-full border border-hairline-strong bg-surface-strong px-4 py-2 text-[12px] font-semibold tracking-wide text-ink-muted md:text-[13px]"
+                  >
+                    {pill.label}
+                  </span>
+                ))}
               </div>
-              <pre className="overflow-x-auto rounded-2xl border border-[#e7e5e4] bg-white p-6 text-left text-[13px] leading-relaxed text-[#292524] shadow-[0_4px_16px_rgba(0,0,0,0.04)]">
-                <code>{`// Example: create a founder package (pseudo-route)
-POST /api/founder/packages
-Authorization: Bearer <session>
+              <div className="mt-10 grid w-full max-w-lg grid-cols-3 gap-4 text-center">
+                {[
+                  { k: "4 dimensions" },
+                  { k: "100-point scale" },
+                  { k: "Investor verified" }
+                ].map((s) => (
+                  <div key={s.k} className="rounded-xl border border-hairline bg-surface-card px-2 py-4 shadow-card">
+                    <p className="text-[13px] font-semibold tracking-[0.01em] text-ink md:text-[14px]">{s.k}</p>
+                  </div>
+                ))}
+              </div>
+            </HomeScrollSection>
+          </div>
+        </section>
 
-{ "status": "draft" }`}</code>
-              </pre>
+        {/* How it works — light band #f5f5f5 */}
+        <section
+          id="how-it-works"
+          className="scroll-mt-[4.5rem] border-b border-black/10 bg-[#f5f5f5] px-6 py-20 text-on-dark md:py-24"
+        >
+          <div className="mx-auto max-w-content">
+            <HomeScrollSection>
+              <p className="text-center text-[11px] font-semibold uppercase tracking-[0.12em] text-on-dark-soft md:text-[12px]">
+                HOW IT WORKS
+              </p>
+              <h2 className="font-display mt-4 text-center text-display-lg text-on-dark">Prepare. Score. Connect.</h2>
+            </HomeScrollSection>
+
+            <div className="mt-14 grid gap-6 md:grid-cols-3">
+              <HomeScrollSection delayMs={60} className="h-full">
+                <article className="flex h-full flex-col rounded-2xl border border-black/10 bg-white/90 p-7 shadow-card transition hover:border-black/15 hover:shadow-card-hover md:p-8">
+                  <h3 className="font-display text-[15px] leading-snug tracking-tight text-on-dark md:text-base">
+                    01 · FINPREP — Education &amp; Preparation
+                  </h3>
+                </article>
+              </HomeScrollSection>
+              <HomeScrollSection delayMs={120} className="h-full">
+                <article className="flex h-full flex-col rounded-2xl border border-hairline bg-surface-card p-7 text-ink shadow-lift transition hover:border-hairline-strong md:p-8">
+                  <h3 className="font-display text-[15px] leading-snug tracking-tight text-ink md:text-base">
+                    02 · NOJ SCORE — Verified Readiness Rating
+                  </h3>
+                </article>
+              </HomeScrollSection>
+              <HomeScrollSection delayMs={180} className="h-full">
+                <article className="flex h-full flex-col rounded-2xl border border-black/10 bg-white/90 p-7 shadow-card transition hover:border-black/15 hover:shadow-card-hover md:p-8">
+                  <h3 className="font-display text-[15px] leading-snug tracking-tight text-on-dark md:text-base">
+                    03 · MARKETPLACE — Investor Access
+                  </h3>
+                </article>
+              </HomeScrollSection>
             </div>
           </div>
         </section>
 
-        <section className="border-t border-[#e7e5e4] px-6 py-20 md:py-28">
+        {/* Mission */}
+        <section className={`border-b ${borderDark} px-6 py-20 md:py-24 ${canvasHero}`}>
+          <div className="mx-auto max-w-content">
+            <HomeScrollSection className="mx-auto max-w-3xl text-center">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-muted md:text-[12px]">BUILT FOR LATIN AMERICA</p>
+              <h2 className="font-display mt-4 text-display-lg text-ink">Capital should cross borders. Now it does.</h2>
+              <p className="mt-6 text-[16px] leading-relaxed tracking-[0.01em] text-ink-body">
+                NOJ Capital was built on a simple belief — that the best founders in Mexico, Colombia, Brazil and across
+                Latin America deserve the same access to capital as founders anywhere in the world. The NOJ Score is how
+                we make that happen.
+              </p>
+            </HomeScrollSection>
+          </div>
+        </section>
+
+        {/* CTA */}
+        <section className={`px-6 py-20 md:py-28 ${canvasHero}`}>
           <div className="mx-auto max-w-[720px] text-center">
-            <h2 className="font-display text-[clamp(1.75rem,4vw,2.25rem)] font-light tracking-[-0.02em] text-[#0c0a09]">
-              Ready when your documents are.
-            </h2>
-            <p className="mt-4 text-[16px] text-[#4e4e4e]">
-              Start free, invite your team, and keep the canonical package in one place.
-            </p>
-            <div className="mt-8">
-              <Link
-                href="/auth/sign-up"
-                className="inline-flex h-10 items-center rounded-full bg-[#292524] px-8 text-[15px] font-medium text-white transition hover:bg-[#0c0a09]"
-              >
-                Start free
-              </Link>
-            </div>
+            <HomeScrollSection>
+              <h2 className="font-display text-display-lg text-ink">Your NOJ Score starts at $0.</h2>
+              <p className="mt-5 text-[16px] leading-relaxed tracking-[0.01em] text-ink-body">
+                Create your founder profile free. Upgrade to unlock your full score and marketplace access.
+              </p>
+              <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
+                <Link href="/auth/sign-up" className="ds-btn-primary px-8">
+                  Start free
+                </Link>
+                <Link href="/pricing" className="ds-btn-outline px-8">
+                  View pricing
+                </Link>
+              </div>
+            </HomeScrollSection>
           </div>
         </section>
 
-        <footer className="border-t border-[#e7e5e4] px-6 py-16 md:px-12">
-          <div className="mx-auto grid max-w-[1200px] gap-10 md:grid-cols-5">
+        <footer className={`border-t ${borderDark} px-6 py-16 md:px-12 ${canvasHero}`}>
+          <div className="mx-auto grid max-w-content gap-10 md:grid-cols-5">
             <div className="md:col-span-2">
-              <p className="font-display text-lg font-light text-[#0c0a09]">NOJ Capital</p>
-              <p className="mt-3 max-w-xs text-[14px] leading-relaxed text-[#4e4e4e]">
-                Investor readiness for founders and funds in Mexico and Latin America — documentation, scoring, and
-                aligned introductions in one place.
+              <p className="font-display text-lg text-ink">NOJ Capital</p>
+              <p className="mt-3 max-w-xs text-[14px] leading-relaxed tracking-[0.01em] text-ink-body">
+                Investment readiness for LATAM founders — FINPREP, the NOJ Score, and investor marketplace in one
+                platform.
               </p>
             </div>
             <div>
-              <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#777169]">Product</p>
-              <ul className="mt-4 space-y-2 text-[14px] text-[#4e4e4e]">
+              <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-ink-muted">Product</p>
+              <ul className="mt-4 space-y-2 text-[14px] text-ink-body">
                 <li>
-                  <Link href="/finprep" className="marketing-link hover:text-[#0c0a09]">
+                  <Link href="/finprep" className="marketing-link">
                     FINPREP
                   </Link>
                 </li>
                 <li>
-                  <Link href="/pricing" className="marketing-link hover:text-[#0c0a09]">
+                  <Link href="/pricing" className="marketing-link">
                     Pricing
                   </Link>
                 </li>
                 <li>
-                  <Link href="/dashboard/founder" className="marketing-link hover:text-[#0c0a09]">
-                    Founder dashboard
+                  <Link href="/portal/founder/package" className="marketing-link">
+                    Founder portal
                   </Link>
                 </li>
               </ul>
             </div>
             <div>
-              <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#777169]">Company</p>
-              <ul className="mt-4 space-y-2 text-[14px] text-[#4e4e4e]">
+              <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-ink-muted">Company</p>
+              <ul className="mt-4 space-y-2 text-[14px] text-ink-body">
                 <li>
-                  <Link href="/about" className="marketing-link hover:text-[#0c0a09]">
+                  <Link href="/about" className="marketing-link">
                     About
                   </Link>
                 </li>
                 <li>
-                  <Link href="/contact" className="marketing-link hover:text-[#0c0a09]">
+                  <Link href="/contact" className="marketing-link">
                     Contact
                   </Link>
                 </li>
               </ul>
             </div>
             <div>
-              <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#777169]">Account</p>
-              <ul className="mt-4 space-y-2 text-[14px] text-[#4e4e4e]">
+              <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-ink-muted">Account</p>
+              <ul className="mt-4 space-y-2 text-[14px] text-ink-body">
                 <li>
-                  <Link href="/auth/sign-in" className="marketing-link hover:text-[#0c0a09]">
+                  <Link href="/auth/sign-in" className="marketing-link">
                     Log in
                   </Link>
                 </li>
                 <li>
-                  <Link href="/auth/sign-up" className="marketing-link hover:text-[#0c0a09]">
+                  <Link href="/auth/sign-up" className="marketing-link">
                     Sign up
                   </Link>
                 </li>
               </ul>
             </div>
           </div>
-          <p className="mx-auto mt-12 max-w-[1200px] text-center text-[13px] text-[#a8a29e]">
+          <p className="mx-auto mt-12 max-w-content text-center text-[13px] tracking-[0.01em] text-ink-muted-soft">
             © {new Date().getFullYear()} NOJ Capital
           </p>
         </footer>

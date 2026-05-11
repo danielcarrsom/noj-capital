@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { UpgradePrompt } from "@/components/portal/upgrade-prompt";
 import type { PlanTier } from "@/lib/types";
-import { canAccessMarketplace } from "@/lib/plans";
+import { canFounderAccessMarketplace } from "@/lib/plans";
 
 type MatchRow = {
   id: string;
@@ -18,7 +18,7 @@ type MatchRow = {
 type Pkg = { id: string; status: string; readiness_score: number };
 
 export function FounderMarketplace({ planTier }: { planTier: PlanTier }) {
-  const paid = canAccessMarketplace(planTier);
+  const paid = canFounderAccessMarketplace(planTier);
   const [matches, setMatches] = useState<MatchRow[]>([]);
   const [packages, setPackages] = useState<Pkg[]>([]);
   const [err, setErr] = useState<string | null>(null);
@@ -106,7 +106,7 @@ export function FounderMarketplace({ planTier }: { planTier: PlanTier }) {
         <div className="mt-8">
           <UpgradePrompt
             title="Marketplace is a paid feature"
-            body="Upgrade to Investor-Ready ($200) or Growth ($30/mo after unlock) to browse matched investors, send your package, and track responses."
+            body="Upgrade to Verified Founder ($39/mo) to browse matched investors, send your package, and track responses."
           />
         </div>
       </div>
