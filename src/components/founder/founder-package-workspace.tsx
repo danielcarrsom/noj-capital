@@ -241,12 +241,6 @@ export function FounderPackageWorkspace({ planTier = "free_founder" }: { planTie
   }, [documents]);
   const canRunScore = Boolean(currentPackageId && applicationComplete && hasRequiredDocs);
   const canMoveUnderReview = Boolean(currentPackageId && applicationComplete && hasRequiredDocs);
-  const canMoveReady = Boolean(
-    currentPackageId &&
-      currentPackage?.status === "under_review" &&
-      Number(currentPackage?.readiness_score ?? 0) >= 70 &&
-      documents.every((d) => d.status !== "action_required")
-  );
   const canShare = Boolean(currentPackageId && currentPackage?.status === "ready");
   const canSubmitShare = Boolean(
     canShare && (shareEmail.trim().length > 0 || shareInvestorId.trim().length > 0)
@@ -380,14 +374,9 @@ export function FounderPackageWorkspace({ planTier = "free_founder" }: { planTie
             >
               Move to Under Review
             </button>
-            <button
-              className="rounded border border-hairline-strong px-3 py-2 disabled:opacity-50"
-              disabled={!canMoveReady}
-              type="button"
-              onClick={() => transitionStatus("ready")}
-            >
-              Mark as Ready
-            </button>
+            <p className="w-full text-xs text-ink-muted md:col-span-3">
+              Marking packages as Ready is restricted to admins after NOJ Score generation — use Portal founder workspace or ask operations.
+            </p>
             <button
               className="rounded border border-hairline-strong px-3 py-2 disabled:opacity-50"
               disabled={!canShare}

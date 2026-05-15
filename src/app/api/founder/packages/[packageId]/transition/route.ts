@@ -6,9 +6,10 @@ const schema = z.object({
   target_status: z.enum(["draft", "under_review", "ready", "shared"])
 });
 
+/** Founders submit for verification (draft→under_review). Moving to ready is admin-only after NOJ scoring. */
 const allowedTransitions: Record<string, string[]> = {
   draft: ["under_review"],
-  under_review: ["ready", "draft"],
+  under_review: ["draft"],
   ready: ["shared", "under_review"],
   shared: ["ready"]
 };
@@ -50,22 +51,12 @@ export async function POST(
 
   const uploaded = new Set((docs ?? []).map((d) => d.document_type));
   const missingRequired = requiredDocumentTypes.filter((type) => !uploaded.has(type));
-  const hasActionRequired = (docs ?? []).some((d) => d.status === "action_required");
 
   if (parsed.data.target_status === "under_review" && missingRequired.length > 0) {
     return NextResponse.json(
       { error: `Upload required docs before review: ${missingRequired.join(", ")}` },
       { status: 400 }
     );
-  }
-
-  if (parsed.data.target_status === "ready") {
-    if (pkg.readiness_score < 70) {
-      return NextResponse.json({ error: "Readiness score must be at least 70." }, { status: 400 });
-    }
-    if (hasActionRequired) {
-      return NextResponse.json({ error: "Resolve action required documents first." }, { status: 400 });
-    }
   }
 
   if (parsed.data.target_status === "shared" && (shares ?? []).length === 0) {

@@ -1,9 +1,11 @@
 import type { ReactNode } from "react";
 import type { UserRole } from "@/lib/types";
 import { FounderTabNav } from "@/components/portal/founder-tab-nav";
+import { NojAssistant } from "@/components/portal/noj-assistant";
 import { PlanUpgradeBanner } from "@/components/portal/plan-upgrade-banner";
 import { PortalSidebar } from "@/components/portal/portal-sidebar";
 import { requirePortalUser } from "@/lib/portal-auth";
+import { createClient } from "@/lib/supabase/server";
 
 const side = [
   { href: "/portal/founder/package", label: "Workspace" },
@@ -13,7 +15,35 @@ const side = [
 ];
 
 export default async function FounderPortalLayout({ children }: { children: ReactNode }) {
-  const { profile } = await requirePortalUser("founder");
+  const { user, profile } = await requirePortalUser("founder");
+
+  let nojAssistant: ReactNode = null;
+  try {
+    const supabase = await createClient();
+    const { data: fp } = await supabase
+      .from("founder_profiles")
+      .select("full_name, company_name")
+      .eq("user_id", user.id)
+      .maybeSingle();
+
+    const userName =
+      fp?.full_name && fp.full_name.trim().length > 0
+        ? fp.full_name.trim()
+        : (user.email?.split("@")[0] ?? "User");
+
+    nojAssistant = (
+      <NojAssistant
+        side="founder"
+        userRole={profile.role}
+        userName={userName}
+        companyName={fp?.company_name?.trim() ? fp.company_name.trim() : null}
+        planTier={profile.plan_tier}
+      />
+    );
+  } catch {
+    /* Assistant is optional — never block the portal shell */
+  }
+
   return (
     <div className="flex min-h-screen flex-col md:flex-row">
       <PortalSidebar title="Entrepreneur" items={side} />
@@ -22,6 +52,7 @@ export default async function FounderPortalLayout({ children }: { children: Reac
         <FounderTabNav />
         {children}
       </div>
+      {nojAssistant}
     </div>
   );
 }

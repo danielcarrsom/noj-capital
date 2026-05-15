@@ -135,7 +135,7 @@ export function ResetPasswordForm() {
   if (phase === "invalid") {
     return (
       <div className="space-y-4">
-        <p className="rounded-lg border border-semantic-error/35 bg-red-950/35 p-3 text-sm text-semantic-error">
+        <p className="rounded-lg border border-semantic-error/25 bg-red-50 p-3 text-sm text-semantic-error">
           You don&apos;t have an active password recovery session. Open the link from your email again, or request a new
           reset link.
         </p>
@@ -157,9 +157,9 @@ export function ResetPasswordForm() {
     return (
       <div className="space-y-4">
         {message ? (
-          <p className="rounded-lg border border-semantic-error/35 bg-red-950/35 p-3 text-sm text-semantic-error">{message}</p>
+          <p className="rounded-lg border border-semantic-error/25 bg-red-50 p-3 text-sm text-semantic-error">{message}</p>
         ) : (
-          <p className="rounded-lg border border-semantic-error/35 bg-red-950/35 p-3 text-sm text-semantic-error">
+          <p className="rounded-lg border border-semantic-error/25 bg-red-50 p-3 text-sm text-semantic-error">
             Could not complete password recovery.
           </p>
         )}
@@ -175,7 +175,7 @@ export function ResetPasswordForm() {
   return (
     <form onSubmit={(ev) => void onSubmit(ev)} className="space-y-4">
       {message ? (
-        <p className="rounded-lg border border-semantic-error/35 bg-red-950/35 p-3 text-sm text-semantic-error">{message}</p>
+        <p className="rounded-lg border border-semantic-error/25 bg-red-50 p-3 text-sm text-semantic-error">{message}</p>
       ) : null}
       <input
         name="password"

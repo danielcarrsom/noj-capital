@@ -29,7 +29,7 @@ export default async function AdminLoginPage() {
   }
 
   return (
-    <main className="min-h-screen bg-canvas font-sans text-ink antialiased" style={{ colorScheme: "dark" }}>
+    <main className="min-h-screen bg-canvas font-sans text-ink antialiased" style={{ colorScheme: "light" }}>
       <header className="border-b border-hairline bg-canvas px-6 py-4">
         <div className="mx-auto flex max-w-xl items-center justify-between">
           <span className="text-sm font-semibold tracking-tight text-ink-primary">NOJ Admin</span>
@@ -39,7 +39,7 @@ export default async function AdminLoginPage() {
         </div>
       </header>
       <section className="mx-auto max-w-xl px-6 py-16">
-        <h1 className="font-display text-3xl tracking-tight text-ink">Admin sign in</h1>
+        <h1 className="font-display text-3xl font-light tracking-tight text-ink">Admin sign in</h1>
         <p className="mt-2 text-sm tracking-[0.01em] text-ink-body">
           Authenticate with Supabase Auth using the admin account email from the server environment.
         </p>

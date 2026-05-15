@@ -6,7 +6,7 @@ import { ResetPasswordForm } from "./reset-password-form";
 
 export default function ResetPasswordPage() {
   return (
-    <div className="marketing-root min-h-screen bg-canvas text-ink antialiased" style={{ colorScheme: "dark" }}>
+    <div className="marketing-root min-h-screen bg-canvas text-ink antialiased" style={{ colorScheme: "light" }}>
       <SiteHeader />
       <main>
         <section className="mx-auto max-w-xl px-6 py-16 md:py-20">

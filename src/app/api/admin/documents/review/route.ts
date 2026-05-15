@@ -6,7 +6,8 @@ import { logAdminAudit } from "@/lib/admin-audit";
 const updateSchema = z.object({
   document_id: z.string().uuid(),
   status: z.enum(["pending", "under_review", "verified", "action_required"]),
-  note: z.string().optional()
+  note: z.string().optional(),
+  admin_note: z.string().optional()
 });
 
 export async function GET() {
@@ -15,7 +16,9 @@ export async function GET() {
 
   const { data, error } = await auth.admin
     .from("package_documents")
-    .select("id,package_id,founder_id,document_type,status,uploaded_at,storage_path")
+    .select(
+      "id,package_id,founder_id,document_type,status,uploaded_at,storage_path,admin_note,reviewed_at,reviewed_by"
+    )
     .order("uploaded_at", { ascending: false })
     .limit(200);
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
@@ -28,9 +31,16 @@ export async function PATCH(request: Request) {
   const parsed = updateSchema.safeParse(await request.json());
   if (!parsed.success) return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
 
+  const metaNote = parsed.data.admin_note ?? parsed.data.note;
+
   const { data: doc, error: docError } = await auth.admin
     .from("package_documents")
-    .update({ status: parsed.data.status })
+    .update({
+      status: parsed.data.status,
+      admin_note: metaNote ?? null,
+      reviewed_at: new Date().toISOString(),
+      reviewed_by: auth.user.id
+    })
     .eq("id", parsed.data.document_id)
     .select("id,package_id,founder_id,status")
     .single();

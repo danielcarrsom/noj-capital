@@ -31,7 +31,7 @@ export default async function ForgotPasswordPage({ searchParams }: Props) {
   const sentOk = sent === "1";
 
   return (
-    <div className="marketing-root min-h-screen bg-canvas text-ink antialiased" style={{ colorScheme: "dark" }}>
+    <div className="marketing-root min-h-screen bg-canvas text-ink antialiased" style={{ colorScheme: "light" }}>
       <SiteHeader />
       <main>
         <section className="mx-auto max-w-xl px-6 py-16 md:py-20">
@@ -48,7 +48,7 @@ export default async function ForgotPasswordPage({ searchParams }: Props) {
               </p>
             ) : null}
             {errorMessage ? (
-              <p className="mb-4 rounded-lg border border-semantic-error/35 bg-red-950/35 p-3 text-sm text-semantic-error">
+              <p className="mb-4 rounded-lg border border-semantic-error/25 bg-red-50 p-3 text-sm text-semantic-error">
                 {errorMessage}
               </p>
             ) : null}

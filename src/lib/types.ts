@@ -49,4 +49,5 @@ export interface StartupPackage {
   status: "draft" | "under_review" | "ready" | "shared";
   version: number;
   readinessScore: number;
+  officialReportSentAt?: string | null;
 }

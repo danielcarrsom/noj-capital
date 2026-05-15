@@ -4,6 +4,21 @@ import { FormEvent, useState } from "react";
 
 type FinprepResource = { id: string; title: string; category: string; published: boolean };
 type ReviewDocument = { id: string; document_type: string; status: string; founder_id: string };
+type ReviewQueueDoc = {
+  id: string;
+  package_id: string;
+  document_type: string;
+  status: string;
+  admin_note?: string | null;
+};
+type ReviewQueuePkg = {
+  id: string;
+  founder_id: string;
+  status: string;
+  readiness_score: number;
+  founder: Record<string, unknown> | null;
+  documents: ReviewQueueDoc[];
+};
 type ReviewPackage = { id: string; founder_id: string; status: string; readiness_score: number };
 type Profile = { id: string; role: string; plan_tier: string };
 type AdminScope = { user_id: string; scopes: string[] };
@@ -63,7 +78,43 @@ export function AdminConsole() {
   const [bulkPackageIds, setBulkPackageIds] = useState("");
   const [scopeUserId, setScopeUserId] = useState("");
   const [scopeText, setScopeText] = useState("review_admin");
+  const [reviewQueue, setReviewQueue] = useState<ReviewQueuePkg[]>([]);
+  const [docNotes, setDocNotes] = useState<Record<string, string>>({});
   const [message, setMessage] = useState("");
+
+  async function loadReviewQueue() {
+    const res = await fetch("/api/admin/founder-review-queue");
+    const json = await res.json();
+    setReviewQueue(json.data ?? []);
+    setMessage("Loaded founder review queue.");
+  }
+
+  async function approvePackageWithNoj(packageId: string) {
+    setMessage("Generating NOJ score…");
+    const gen = await fetch("/api/ai/noj-score", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ package_id: packageId })
+    });
+    const genJson = await gen.json().catch(() => ({}));
+    if (!gen.ok) {
+      setMessage(genJson.error ?? `NOJ score failed: ${gen.status}`);
+      return;
+    }
+    await patchPackage(packageId, "ready");
+    setMessage(`NOJ score ${genJson.data?.total_score ?? "saved"} — package marked ready.`);
+    await loadReviewQueue();
+    await loadAll();
+  }
+
+  async function rejectFounderPackage(packageId: string) {
+    const reason = window.prompt("Reject and return to draft — reason for founder");
+    if (reason === null) return;
+    await patchPackage(packageId, "draft");
+    setMessage(`Package ${packageId.slice(0, 8)} returned to draft${reason ? `: ${reason}` : ""}.`);
+    await loadReviewQueue();
+    await loadAll();
+  }
 
   async function loadAll() {
     const [r, d, p, u, s, a, metrics] = await Promise.all([
@@ -135,11 +186,13 @@ export function AdminConsole() {
     }
   }
 
-  async function patchDocument(documentId: string, status: string) {
+  async function patchDocument(documentId: string, status: string, admin_note?: string) {
+    const body: Record<string, unknown> = { document_id: documentId, status };
+    if (admin_note !== undefined) body.admin_note = admin_note;
     const res = await fetch("/api/admin/documents/review", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ document_id: documentId, status })
+      body: JSON.stringify(body)
     });
     setMessage(res.ok ? "Document status updated." : "Failed to update document.");
     if (res.ok) await loadAll();
@@ -219,6 +272,91 @@ export function AdminConsole() {
         <button className="rounded border border-hairline-strong px-3 py-2" onClick={loadAll}>
           Load Admin Data
         </button>
+        <button className="ml-2 rounded border border-hairline-strong px-3 py-2" onClick={loadReviewQueue}>
+          Load founder review queue
+        </button>
+        <p className="mt-3 text-xs text-ink-muted-soft">
+          NOJ operations escalation: <span className="text-ink-body">danielcarrsom@gmail.com</span>
+        </p>
+      </div>
+
+      <div className="rounded-2xl border border-hairline bg-surface-card shadow-card p-4">
+        <h2 className="mb-2 text-lg font-semibold">Document reviews — under review</h2>
+        <p className="mb-4 text-sm text-ink-body">
+          Founders who submitted documentation. Update statuses, attach admin notes, reject with context, then approve &amp;
+          generate the Claude NOJ score before the package advances to Ready.
+        </p>
+        <div className="space-y-6">
+          {reviewQueue.map((pkg) => (
+            <div key={pkg.id} className="rounded-xl border border-hairline-strong p-4">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <p className="font-semibold text-ink">
+                    {String(pkg.founder?.company_name ?? "Unknown company")}
+                  </p>
+                  <p className="text-xs text-ink-muted">
+                    Founder {String(pkg.founder?.full_name ?? "—")} · Package{" "}
+                    <span className="font-mono">{pkg.id.slice(0, 8)}</span>
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    className="rounded border border-semantic-success/40 bg-semantic-success/15 px-3 py-2 text-sm text-semantic-success"
+                    onClick={() => void approvePackageWithNoj(pkg.id)}
+                  >
+                    Approve &amp; Generate NOJ score
+                  </button>
+                  <button
+                    className="rounded border border-hairline-strong px-3 py-2 text-sm"
+                    onClick={() => void rejectFounderPackage(pkg.id)}
+                  >
+                    Reject (draft + reason)
+                  </button>
+                </div>
+              </div>
+
+              <div className="mt-4 space-y-3 border-t border-hairline pt-4">
+                {pkg.documents.map((doc) => (
+                  <div key={doc.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-hairline p-3 text-sm">
+                    <span className="min-w-[120px] flex-1 font-mono text-xs">{doc.document_type}</span>
+                    <span className="text-ink-muted">{doc.status}</span>
+                    <input
+                      className="min-w-[200px] flex-1 rounded border border-hairline-strong bg-transparent p-2 text-xs"
+                      placeholder="Admin note"
+                      value={
+                        docNotes[doc.id] !== undefined ? docNotes[doc.id] : (doc.admin_note ?? "").toString()
+                      }
+                      onChange={(e) => setDocNotes((prev) => ({ ...prev, [doc.id]: e.target.value }))}
+                    />
+                    <button
+                      className="rounded border border-hairline-strong px-2 py-1 text-xs"
+                      onClick={() =>
+                        void patchDocument(doc.id, doc.status, docNotes[doc.id] ?? doc.admin_note ?? "")
+                      }
+                    >
+                      Save note
+                    </button>
+                    <button className="rounded border border-hairline-strong px-2 py-1 text-xs" onClick={() => void patchDocument(doc.id, "under_review")}>
+                      Under Review
+                    </button>
+                    <button className="rounded border border-hairline-strong px-2 py-1 text-xs" onClick={() => void patchDocument(doc.id, "verified")}>
+                      Verify
+                    </button>
+                    <button className="rounded border border-hairline-strong px-2 py-1 text-xs" onClick={() => void patchDocument(doc.id, "action_required")}>
+                      Action Req.
+                    </button>
+                  </div>
+                ))}
+                {!pkg.documents.length ? <p className="text-sm text-ink-muted">No documents uploaded.</p> : null}
+              </div>
+            </div>
+          ))}
+          {!reviewQueue.length ? (
+            <p className="text-sm text-ink-muted-soft">
+              Queue empty — tap &quot;Load founder review queue&quot; after founders submit verification.
+            </p>
+          ) : null}
+        </div>
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">

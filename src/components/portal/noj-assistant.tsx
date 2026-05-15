@@ -1,0 +1,298 @@
+"use client";
+
+import {
+  Component,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent
+} from "react";
+import { clsx } from "clsx";
+import { X } from "lucide-react";
+
+type ChatMessage = { role: "user" | "assistant"; content: string };
+
+export interface NojAssistantProps {
+  side: "founder" | "investor";
+  userRole: string;
+  userName: string;
+  companyName?: string | null;
+  planTier?: string | null;
+}
+
+const FOUNDER_SUGGESTIONS = [
+  "How can I strengthen my investor package before sharing it on NOJ?",
+  "What drives my readiness score — and what's the fastest improvement path?",
+  "How does NOJ marketplace matching work for founders?"
+];
+
+const INVESTOR_SUGGESTIONS = [
+  "How should I prioritize packages on my deal board?",
+  "What does Investor Pro unlock versus Free on NOJ?",
+  "How does NOJ help me diligence LatAm-ready founders responsibly?"
+];
+
+const FAB_BG = "#060608";
+const PANEL_BORDER = "1px solid rgba(244,244,246,0.1)";
+const PANEL_BG = "#060608";
+
+type BoundaryState = { hasError: boolean };
+
+class NojAssistantBoundary extends Component<{ children: ReactNode }, BoundaryState> {
+  constructor(props: { children: ReactNode }) {
+    super(props);
+    this.state = { hasError: false };
+  }
+
+  static getDerivedStateFromError(): BoundaryState {
+    return { hasError: true };
+  }
+
+  componentDidCatch(): void {
+    /* Silently degrade — portal must remain usable */
+  }
+
+  render(): ReactNode {
+    if (this.state.hasError) return null;
+    return this.props.children;
+  }
+}
+
+function TypingDots() {
+  return (
+    <div className="flex items-center gap-1 px-1 py-0.5" aria-live="polite" aria-label="NOJ is typing">
+      {[0, 1, 2].map((i) => (
+        <span
+          key={i}
+          className="h-2 w-2 animate-pulse rounded-full bg-white/70"
+          style={{ animationDelay: `${i * 160}ms` }}
+        />
+      ))}
+    </div>
+  );
+}
+
+function NojAssistantInner({
+  side,
+  userRole,
+  userName,
+  companyName,
+  planTier
+}: NojAssistantProps) {
+  const [open, setOpen] = useState(false);
+  const [input, setInput] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  const tierLabel = planTier ?? "unknown";
+  const suggestions = side === "founder" ? FOUNDER_SUGGESTIONS : INVESTOR_SUGGESTIONS;
+
+  useEffect(() => {
+    if (!scrollRef.current) return;
+    scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+  }, [messages, loading, open]);
+
+  function closePanel() {
+    setOpen(false);
+    setMessages([]);
+    setInput("");
+    setLoading(false);
+  }
+
+  async function submitContent(text: string) {
+    const trimmed = text.trim();
+    if (!trimmed || loading) return;
+
+    const userMsg: ChatMessage = { role: "user", content: trimmed };
+    const nextMsgs = [...messages, userMsg];
+    setMessages(nextMsgs);
+    setInput("");
+    setLoading(true);
+
+    try {
+      const res = await fetch("/api/ai/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          messages: nextMsgs,
+          userRole,
+          userName,
+          companyName: companyName ?? undefined,
+          planTier: tierLabel
+        })
+      });
+
+      const data = (await res.json().catch(() => ({}))) as { reply?: string; error?: string };
+      const reply =
+        typeof data.reply === "string"
+          ? data.reply
+          : typeof data.error === "string"
+            ? `Sorry — ${data.error}`
+            : "Something went wrong. Please try again in a moment.";
+
+      setMessages((prev) => [...prev, { role: "assistant", content: reply }]);
+    } catch {
+      setMessages((prev) => [
+        ...prev,
+        { role: "assistant", content: "Network error — check your connection and try again." }
+      ]);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    void submitContent(input);
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        aria-label={open ? "Close NOJ assistant" : "Open NOJ assistant"}
+        aria-expanded={open}
+        className={clsx(
+          "fixed bottom-5 right-5 z-50 flex h-14 w-14 items-center justify-center rounded-full shadow-lift md:bottom-6 md:right-6",
+          "text-lg font-semibold text-white outline-none ring-offset-2 ring-offset-black transition hover:brightness-125 focus-visible:ring-2 focus-visible:ring-white/40"
+        )}
+        style={{ backgroundColor: FAB_BG }}
+        onClick={() => (open ? closePanel() : setOpen(true))}
+      >
+        N
+      </button>
+
+      <div
+        className={clsx(
+          "fixed z-50 flex flex-col overflow-hidden shadow-lift transition-transform duration-300 ease-out",
+          "inset-0 h-full w-full max-h-none max-w-none rounded-none md:inset-auto md:bottom-6 md:right-6 md:h-[520px] md:w-[380px] md:max-h-[calc(100dvh-3rem)] md:rounded-2xl",
+          open ? "pointer-events-auto translate-y-0" : "pointer-events-none translate-y-full md:translate-y-[110%]"
+        )}
+        style={{ backgroundColor: PANEL_BG, border: PANEL_BORDER }}
+        aria-hidden={!open}
+      >
+        <header className="flex shrink-0 items-start justify-between border-b px-5 py-4" style={{ borderColor: "rgba(244,244,246,0.1)" }}>
+          <div>
+            <div className="flex items-baseline gap-2">
+              <span className="text-base font-bold text-white">NOJ</span>
+              <span className="text-sm text-white/65">AI Assistant</span>
+            </div>
+          </div>
+          <button
+            type="button"
+            className="rounded-full p-1.5 text-white/75 transition hover:bg-white/10 hover:text-white"
+            aria-label="Close assistant"
+            onClick={closePanel}
+          >
+            <X size={20} aria-hidden />
+          </button>
+        </header>
+
+        <div ref={scrollRef} className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4">
+          {messages.length === 0 && (
+            <p className="text-sm leading-relaxed text-white/65">
+              Ask NOJ Capital anything about readiness, diligence, tiers, marketplace, or navigating this portal —
+              tailored for you as a {side === "founder" ? "founder" : "investor"}.
+            </p>
+          )}
+
+          {messages.map((m, i) =>
+            m.role === "user" ? (
+              <div key={i} className="flex justify-end">
+                <div className="max-w-[90%] rounded-2xl bg-white px-3.5 py-2.5 text-[15px] leading-snug text-[#0a0a0a]">
+                  {m.content}
+                </div>
+              </div>
+            ) : (
+              <div key={i} className="flex justify-start gap-2">
+                <div
+                  className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white"
+                  style={{ backgroundColor: FAB_BG }}
+                  aria-hidden
+                >
+                  N
+                </div>
+                <div
+                  className="max-w-[85%] rounded-2xl px-3.5 py-2.5 text-[15px] leading-relaxed text-white"
+                  style={{ backgroundColor: "rgba(244,244,246,0.06)" }}
+                >
+                  {m.content}
+                </div>
+              </div>
+            )
+          )}
+
+          {loading && (
+            <div className="flex justify-start gap-2">
+              <div
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white opacity-70"
+                style={{ backgroundColor: FAB_BG }}
+                aria-hidden
+              >
+                N
+              </div>
+              <div
+                className="flex items-center rounded-2xl px-4 py-2"
+                style={{ backgroundColor: "rgba(244,244,246,0.06)" }}
+              >
+                <TypingDots />
+              </div>
+            </div>
+          )}
+
+          {messages.length === 0 && (
+            <div className="flex flex-wrap gap-2 pt-1">
+              {suggestions.map((label) => (
+                <button
+                  key={label}
+                  type="button"
+                  className="rounded-full border px-3 py-1.5 text-left text-xs font-medium text-white/85 transition hover:bg-white/10"
+                  style={{ borderColor: "rgba(244,244,246,0.22)" }}
+                  onClick={() => void submitContent(label)}
+                  disabled={loading}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <form
+          className="shrink-0 border-t px-4 py-3"
+          style={{ borderColor: "rgba(244,244,246,0.1)" }}
+          onSubmit={onSubmit}
+        >
+          <div className="flex gap-2">
+            <input
+              className="min-w-0 flex-1 rounded-xl border bg-transparent px-3 py-2.5 text-[15px] text-white outline-none placeholder:text-white/40 focus:ring-1 focus:ring-white/30"
+              style={{ borderColor: "rgba(244,244,246,0.18)" }}
+              placeholder="Message NOJ…"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              disabled={loading}
+              autoComplete="off"
+            />
+            <button
+              type="submit"
+              className="shrink-0 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-black transition hover:bg-white/90 disabled:opacity-40"
+              disabled={loading || !input.trim()}
+            >
+              Send
+            </button>
+          </div>
+        </form>
+      </div>
+    </>
+  );
+}
+
+export function NojAssistant(props: NojAssistantProps) {
+  return (
+    <NojAssistantBoundary>
+      <NojAssistantInner {...props} />
+    </NojAssistantBoundary>
+  );
+}
