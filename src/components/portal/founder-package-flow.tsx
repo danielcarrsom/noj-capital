@@ -273,7 +273,8 @@ export function FounderPackageFlow({ planTier }: { planTier: PlanTier }) {
   }
 
   async function downloadPdf() {
-    const { jsPDF } = await import("jspdf");
+    const jsPDFModule = await import("jspdf");
+    const jsPDF = jsPDFModule.default;
     const pdf = new jsPDF();
     let y = 16;
     pdf.setFontSize(14);
