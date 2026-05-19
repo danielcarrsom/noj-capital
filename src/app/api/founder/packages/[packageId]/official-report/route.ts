@@ -3,7 +3,8 @@ import { z } from "zod";
 import { requireUserRole } from "@/lib/founder";
 
 const bodySchema = z.object({
-  channel: z.enum(["email_stub", "portal_only"]).optional()
+  channel: z.enum(["email_stub", "portal_only"]).optional(),
+  recipient_email: z.string().email().optional()
 });
 
 export async function POST(
@@ -42,11 +43,16 @@ export async function POST(
     package_id: packageId,
     founder_id: auth.user.id,
     interaction_type: "verification_report_sent",
-    note:
-      parsed.data.channel === "email_stub"
+    note: parsed.data.recipient_email
+      ? `Official verification report dispatched to ${parsed.data.recipient_email} (stub — wire email provider).`
+      : parsed.data.channel === "email_stub"
         ? "Official verification report dispatched (stub — wire email provider)."
         : "Official verification report acknowledged from portal.",
-    metadata: { channel: parsed.data.channel ?? "portal_only", sent_at: stamp }
+    metadata: {
+      channel: parsed.data.channel ?? "portal_only",
+      sent_at: stamp,
+      recipient_email: parsed.data.recipient_email ?? null
+    }
   });
 
   return NextResponse.json({ ok: true, data: { official_report_sent_at: stamp } });

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useLanguage } from "@/lib/language-context";
 import type { SubscriptionCheckoutPlan } from "@/lib/types";
 
 interface Props {
@@ -13,6 +14,7 @@ interface Props {
 type AuthState = { loggedIn: false } | { loggedIn: true; role: string | null };
 
 export function SubscribeCta({ plan, label, className }: Props) {
+  const { t } = useLanguage();
   const [auth, setAuth] = useState<AuthState | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -28,7 +30,7 @@ export function SubscribeCta({ plan, label, className }: Props) {
 
   const signUpHref = `/auth/sign-up?plan=${plan}`;
   const btnClass = className ?? "ds-btn-primary px-5 text-[14px]";
-  const displayLabel = busy ? "Redirecting…" : (label ?? "Subscribe");
+  const displayLabel = busy ? t("pricing.redirecting") : (label ?? t("pricing.subscribe"));
 
   async function startCheckout() {
     setBusy(true);
@@ -55,7 +57,7 @@ export function SubscribeCta({ plan, label, className }: Props) {
   if (auth === null) {
     return (
       <Link href={signUpHref} className={btnClass}>
-        {label ?? "Subscribe"}
+        {label ?? t("pricing.subscribe")}
       </Link>
     );
   }
@@ -64,7 +66,7 @@ export function SubscribeCta({ plan, label, className }: Props) {
   if (auth.loggedIn && auth.role === "admin") {
     return (
       <span className="inline-flex items-center rounded-full border border-hairline-strong bg-surface-strong px-4 py-2 text-[13px] font-semibold text-ink-muted">
-        Active — Admin Access
+        {t("pricing.adminBadge")}
       </span>
     );
   }
@@ -73,7 +75,7 @@ export function SubscribeCta({ plan, label, className }: Props) {
   if (!auth.loggedIn) {
     return (
       <Link href={signUpHref} className={btnClass}>
-        {label ?? "Subscribe"}
+        {label ?? t("pricing.subscribe")}
       </Link>
     );
   }

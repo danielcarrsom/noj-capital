@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { useLanguage } from "@/lib/language-context";
 
 type Props = {
   variant?: "link" | "menu-item";
@@ -10,6 +11,7 @@ type Props = {
 
 export function LogoutButton({ variant = "link", className }: Props) {
   const [busy, setBusy] = useState(false);
+  const { t } = useLanguage();
 
   async function handleLogout() {
     if (busy) return;
@@ -35,7 +37,7 @@ export function LogoutButton({ variant = "link", className }: Props) {
       onClick={() => void handleLogout()}
       className={className ?? defaultClassName}
     >
-      {busy ? "Signing out…" : "Log out"}
+      {busy ? t("auth.signingOut") : t("auth.logout")}
     </button>
   );
 }

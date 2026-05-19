@@ -11,6 +11,8 @@ import {
   requiredDocumentTypes,
   documentStatusBadgeClass
 } from "@/lib/founder-constants";
+import { downloadFounderPackagePdf } from "@/lib/founder-package-pdf";
+import { useLanguage } from "@/lib/language-context";
 import { NOJ_SCORE_CATEGORY_KEYS } from "@/lib/noj-ai-schema";
 import { canFounderAccessMarketplace, canFounderAccessScoring } from "@/lib/plans";
 import type { DocumentStatus, PlanTier } from "@/lib/types";
@@ -42,17 +44,24 @@ type NojScoreRow = {
 
 type TabId = "documentation" | "preverification" | "summary" | "marketplace";
 
-const categoryTitle: Record<(typeof NOJ_SCORE_CATEGORY_KEYS)[number], string> = {
-  team_leadership: "Team & leadership",
-  product_market_fit: "Product–market fit",
-  financial_discipline: "Financial discipline",
-  legal_compliance: "Legal & compliance",
-  traction_execution: "Traction & execution",
-  documentation_quality: "Documentation quality",
-  fundraising_readiness: "Fundraising readiness"
-};
+function docLabel(t: (key: string) => string, slug: string, fallback: string): string {
+  const key = `founderPackage.docName.${slug}`;
+  const val = t(key);
+  return val === key ? fallback : val;
+}
 
-function Gauge({ value }: { value: number }) {
+function docGroupField(
+  t: (key: string) => string,
+  kind: string,
+  field: "heading" | "description",
+  fallback: string
+): string {
+  const key = `founderPackage.docGroup.${kind}.${field}`;
+  const val = t(key);
+  return val === key ? fallback : val;
+}
+
+function Gauge({ value, scoreLabel }: { value: number; scoreLabel: string }) {
   const v = Math.min(100, Math.max(0, value));
   const angle = (v / 100) * 360;
   return (
@@ -65,23 +74,25 @@ function Gauge({ value }: { value: number }) {
       />
       <div className="absolute inset-[10px] flex flex-col items-center justify-center rounded-full bg-[#060608] text-center shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
         <p className="font-display text-3xl font-light text-[#f4f4f6]">{v}</p>
-        <p className="mt-1 text-[10px] uppercase tracking-[0.14em] text-zinc-500">NOJ score</p>
+        <p className="mt-1 text-[10px] uppercase tracking-[0.14em] text-zinc-500">{scoreLabel}</p>
       </div>
     </div>
   );
 }
 
-function LockedTabNotice({ paidOnly }: { paidOnly?: boolean }) {
+function LockedTabNotice({ paidOnly, t }: { paidOnly?: boolean; t: (key: string) => string }) {
   return (
     <div className="rounded-2xl border border-hairline border-dashed border-zinc-700 bg-black/40 p-10 text-center">
       <Lock className="mx-auto mb-4 h-8 w-8 text-zinc-500" aria-hidden />
-      <p className="font-display text-lg text-[#f4f4f6]">{paidOnly ? "Verified Founder workflow" : "Complete prior steps"}</p>
+      <p className="font-display text-lg text-[#f4f4f6]">
+        {paidOnly ? t("founderPackage.locked.workflow") : t("founderPackage.locked.steps")}
+      </p>
       <p className="mt-2 text-sm text-zinc-500">
-        {paidOnly ? "Upgrade to Verified Founder to unlock sequential verification." : "Finish the previous tab to continue."}
+        {paidOnly ? t("founderPackage.locked.bodyPaid") : t("founderPackage.locked.bodyFree")}
       </p>
       {paidOnly ? (
         <Link href="/pricing" className="ds-btn-primary mt-6 inline-flex px-5">
-          View pricing
+          {t("founderPackage.viewPricing")}
         </Link>
       ) : null}
     </div>
@@ -89,6 +100,7 @@ function LockedTabNotice({ paidOnly }: { paidOnly?: boolean }) {
 }
 
 export function FounderPackageFlow({ planTier }: { planTier: PlanTier }) {
+  const { t } = useLanguage();
   const paid = canFounderAccessScoring(planTier);
   const marketPaid = canFounderAccessMarketplace(planTier);
   const [tab, setTab] = useState<TabId>("documentation");
@@ -198,7 +210,7 @@ export function FounderPackageFlow({ planTier }: { planTier: PlanTier }) {
       const res = await fetch("/api/founder/packages", { method: "POST" });
       const json = await res.json();
       if (!res.ok) {
-        setMessage(json.error ?? "Could not create package.");
+        setMessage(json.error ?? t("founderPackage.msg.createFail"));
         return;
       }
       setPackages((prev) => [json.data, ...prev]);
@@ -211,16 +223,16 @@ export function FounderPackageFlow({ planTier }: { planTier: PlanTier }) {
     fd.set("documentType", slug);
     const fileInput = fd.get("file");
     if (!fileInput || !(fileInput instanceof File) || fileInput.size === 0) {
-      setMessage("Pick a file to upload.");
+      setMessage(t("founderPackage.msg.pickFile"));
       return;
     }
 
     const res = await fetch("/api/founder/documents", { method: "POST", body: fd });
     if (res.ok) {
       await loadDocuments();
-      setMessage("Document uploaded.");
+      setMessage(t("founderPackage.msg.uploaded"));
       e.currentTarget.reset();
-    } else setMessage("Upload failed.");
+    } else setMessage(t("founderPackage.msg.uploadFail"));
   }
 
   async function deleteDoc(doc: DocRow) {
@@ -229,8 +241,8 @@ export function FounderPackageFlow({ planTier }: { planTier: PlanTier }) {
     const res = await fetch(`/api/founder/documents?${qs}`, { method: "DELETE" });
     if (res.ok) {
       await loadDocuments();
-      setMessage("Document removed.");
-    } else setMessage("Delete failed.");
+      setMessage(t("founderPackage.msg.removed"));
+    } else setMessage(t("founderPackage.msg.deleteFail"));
   }
 
   async function submitVerification() {
@@ -242,7 +254,7 @@ export function FounderPackageFlow({ planTier }: { planTier: PlanTier }) {
       const res = await fetch("/api/founder/packages", { method: "POST" });
       const json = await res.json();
       if (!res.ok) {
-        setMessage(json.error ?? "Could not create package.");
+        setMessage(json.error ?? t("founderPackage.msg.createFail"));
         return;
       }
       setPackages((prev) => [json.data, ...prev]);
@@ -251,7 +263,7 @@ export function FounderPackageFlow({ planTier }: { planTier: PlanTier }) {
     }
 
     if (!hasRequired) {
-      setMessage("Upload all required documents first.");
+      setMessage(t("founderPackage.msg.uploadAll"));
       return;
     }
 
@@ -262,53 +274,26 @@ export function FounderPackageFlow({ planTier }: { planTier: PlanTier }) {
     });
     const json = await res.json();
     if (!res.ok) {
-      setMessage(json.error ?? "Could not submit for verification.");
+      setMessage(json.error ?? t("founderPackage.msg.submitFail"));
       return;
     }
 
     await fetch("/api/founder/verification-notify-stub", { method: "POST" }).catch(() => null);
 
     await loadPackages();
-    setMessage("Submitted for verification — our diligence team has been alerted (notifications stub).");
+    setMessage(t("founderPackage.msg.submitted"));
   }
 
   async function downloadPdf() {
-    const jsPDFModule = await import("jspdf");
-    const jsPDF = jsPDFModule.default;
-    const pdf = new jsPDF();
-    let y = 16;
-    pdf.setFontSize(14);
-    pdf.text("NOJ Capital — Verification summary", 14, y);
-    y += 10;
-    pdf.setFontSize(10);
-    const lines = [
-      `Company: ${String(summaryPayload?.company_name ?? "—")}`,
-      `Founder: ${String(summaryPayload?.founder_name ?? "—")}`,
-      `Industry: ${String(summaryPayload?.industry ?? "—")}`,
-      `Region: ${String(summaryPayload?.region ?? "—")}`,
-      `Readiness snapshot: ${String(summaryPayload?.readiness_score ?? currentPackage?.readiness_score ?? "—")}`,
-      nojScore ? `NOJ Score (verified): ${nojScore.total_score}` : null,
-      `Generated: ${new Date().toISOString().slice(0, 10)}`
-    ].filter(Boolean) as string[];
-    for (const line of lines) {
-      pdf.text(line, 14, y);
-      y += 6;
-    }
-    y += 4;
-    pdf.setFont("helvetica", "bold");
-    pdf.text("Document snapshot", 14, y);
-    pdf.setFont("helvetica", "normal");
-    y += 6;
-    for (const d of documents.slice(0, 40)) {
-      pdf.text(`• ${slugToLabel(d.document_type)} — ${d.status}`, 14, y);
-      y += 5;
-      if (y > 280) {
-        pdf.addPage();
-        y = 16;
-      }
-    }
-
-    pdf.save("noj-verification-summary.pdf");
+    await downloadFounderPackagePdf({
+      company_name: summaryPayload?.company_name as string | undefined,
+      founder_name: summaryPayload?.founder_name as string | undefined,
+      industry: summaryPayload?.industry as string | undefined,
+      region: summaryPayload?.region as string | undefined,
+      readiness_score: (summaryPayload?.readiness_score as number | undefined) ?? currentPackage?.readiness_score,
+      noj_score_total: nojScore?.total_score ?? null,
+      documents: documents.map((d) => ({ document_type: d.document_type, status: d.status }))
+    });
   }
 
   async function sendOfficialReport() {
@@ -321,10 +306,10 @@ export function FounderPackageFlow({ planTier }: { planTier: PlanTier }) {
     const json = await res.json();
     if (res.ok) {
       await loadPackages();
-      setMessage("Official report sent — email connector stub acknowledges dispatch.");
+      setMessage(t("founderPackage.msg.reportSent"));
       return;
     }
-    setMessage(json.error ?? "Could not finalize report.");
+    setMessage(json.error ?? t("founderPackage.msg.reportFail"));
   }
 
   function renderCountersBar() {
@@ -332,10 +317,10 @@ export function FounderPackageFlow({ planTier }: { planTier: PlanTier }) {
       <div className="sticky top-0 z-30 mb-6 border-b border-zinc-800/80 bg-[#060608]/95 py-4 backdrop-blur-md">
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {[
-            { k: "Verified", v: docCounters.verified, cls: "text-semantic-success" },
-            { k: "Review", v: docCounters.underReview, cls: "text-amber-200" },
-            { k: "Action", v: docCounters.actionRequired, cls: "text-red-200" },
-            { k: "Pending", v: docCounters.pending, cls: "text-zinc-300" }
+            { k: t("founderPackage.counter.verified"), v: docCounters.verified, cls: "text-semantic-success" },
+            { k: t("founderPackage.counter.review"), v: docCounters.underReview, cls: "text-amber-200" },
+            { k: t("founderPackage.counter.action"), v: docCounters.actionRequired, cls: "text-red-200" },
+            { k: t("founderPackage.counter.pending"), v: docCounters.pending, cls: "text-zinc-300" }
           ].map((c) => (
             <div
               key={c.k}
@@ -358,18 +343,16 @@ export function FounderPackageFlow({ planTier }: { planTier: PlanTier }) {
         <div className="space-y-6 p-6">
           <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
             <div>
-              <h2 className="font-display text-xl font-light text-[#f4f4f6]">Documentation</h2>
-              <p className="mt-2 max-w-xl text-sm text-zinc-500">
-                Required materials are gated before submission; optional uploads strengthen reviewer context.
-              </p>
+              <h2 className="font-display text-xl font-light text-[#f4f4f6]">{t("founderPackage.doc.title")}</h2>
+              <p className="mt-2 max-w-xl text-sm text-zinc-500">{t("founderPackage.doc.subtitle")}</p>
               <Link href="/finprep" className="ds-btn-outline mt-4 inline-flex text-sm">
-                Open FINPREP library
+                {t("founderPackage.doc.finprep")}
               </Link>
             </div>
             {paid ? (
               <div className="flex flex-wrap gap-2">
                 <button type="button" className="ds-btn-outline px-4 text-xs" onClick={() => void loadDocuments()}>
-                  Refresh list
+                  {t("founderPackage.doc.refresh")}
                 </button>
                 <button
                   type="button"
@@ -377,20 +360,20 @@ export function FounderPackageFlow({ planTier }: { planTier: PlanTier }) {
                   disabled={!hasRequired || currentPackage?.status === "under_review" || currentPackage?.status === "ready"}
                   onClick={() => void submitVerification()}
                 >
-                  Submit for verification
+                  {t("founderPackage.doc.submitVerify")}
                 </button>
               </div>
             ) : (
-              <p className="max-w-xs text-xs text-zinc-500">
-                Free Founder: documents are read-only here. Upgrade to upload, submit, and unlock NOJ scoring.
-              </p>
+              <p className="max-w-xs text-xs text-zinc-500">{t("founderPackage.doc.freeHint")}</p>
             )}
           </div>
 
           {founderDocumentCategoryGroups.map((group) => (
             <div key={group.kind} className="rounded-2xl border border-white/8 bg-black/30 p-5">
-              <h3 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-500">{group.heading}</h3>
-              <p className="mt-1 text-xs text-zinc-600">{group.description}</p>
+              <h3 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-500">
+                {docGroupField(t, group.kind, "heading", group.heading)}
+              </h3>
+              <p className="mt-1 text-xs text-zinc-600">{docGroupField(t, group.kind, "description", group.description)}</p>
               <ul className="mt-4 space-y-4">
                 {group.documents.map((def) => {
                   const row = latestBySlug.get(def.slug);
@@ -400,25 +383,29 @@ export function FounderPackageFlow({ planTier }: { planTier: PlanTier }) {
                       className="flex flex-col gap-3 border-b border-white/5 pb-4 last:border-0 last:pb-0 md:flex-row md:items-center md:justify-between"
                     >
                       <div>
-                        <p className="text-sm text-[#f4f4f6]">{def.label}</p>
+                        <p className="text-sm text-[#f4f4f6]">{docLabel(t, def.slug, def.label)}</p>
                         <div className="mt-2 flex flex-wrap gap-2">
                           <span
                             className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
                               def.optional ? "border-zinc-600 text-zinc-500" : "border-semantic-success/50 text-semantic-success"
                             }`}
                           >
-                            {def.optional ? "Optional" : "Required"}
+                            {def.optional ? t("founderPackage.optional") : t("founderPackage.required")}
                           </span>
                           {row ? (
                             <span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${documentStatusBadgeClass(row.status)}`}>
-                              {row.status.replaceAll("_", " ")}
+                              {(() => {
+                                const sk = `founderPackage.docStatus.${row.status}`;
+                                const lbl = t(sk);
+                                return lbl === sk ? row.status.replaceAll("_", " ") : lbl;
+                              })()}
                             </span>
                           ) : (
-                            <span className="rounded-full border border-zinc-700 px-2 py-0.5 text-[10px] text-zinc-500">Not uploaded</span>
+                            <span className="rounded-full border border-zinc-700 px-2 py-0.5 text-[10px] text-zinc-500">{t("founderPackage.notUploaded")}</span>
                           )}
                         </div>
                         {row?.admin_note ? (
-                          <p className="mt-2 text-xs text-zinc-500">Admin note: {row.admin_note}</p>
+                          <p className="mt-2 text-xs text-zinc-500">{t("founderPackage.adminNote")} {row.admin_note}</p>
                         ) : null}
                       </div>
                       <div className="flex flex-wrap items-center gap-2">
@@ -428,14 +415,14 @@ export function FounderPackageFlow({ planTier }: { planTier: PlanTier }) {
                             className="rounded-lg border border-white/15 px-3 py-1.5 text-xs text-zinc-400 hover:border-red-400/50 hover:text-red-200"
                             onClick={() => void deleteDoc(row)}
                           >
-                            Remove latest
+                            {t("founderPackage.removeLatest")}
                           </button>
                         ) : null}
                         {paid ? (
                           <form onSubmit={(ev) => void uploadForSlug(ev, def.slug)} className="flex flex-wrap items-center gap-2">
                             <input name="file" type="file" className="max-w-[200px] text-xs text-zinc-400" required />
                             <button type="submit" className="rounded-lg border border-semantic-success/40 bg-semantic-success/10 px-3 py-1.5 text-xs font-medium text-semantic-success">
-                              Upload
+                              {t("founderPackage.upload")}
                             </button>
                           </form>
                         ) : null}
@@ -452,8 +439,8 @@ export function FounderPackageFlow({ planTier }: { planTier: PlanTier }) {
   }
 
   function renderPreVerification() {
-    if (!paid) return <UpgradePrompt title="Verification & NOJ Score" body="Upgrade to Verified Founder ($39/mo) for reviewer workflow and AI-assisted NOJ scoring." />;
-    if (tabLocked("preverification")) return <LockedTabNotice />;
+    if (!paid) return <UpgradePrompt title={t("founderPackage.upgrade.verifyTitle")} body={t("founderPackage.upgrade.verifyBody")} />;
+    if (tabLocked("preverification")) return <LockedTabNotice t={t} />;
 
     const pendingReview = currentPackage?.status === "under_review";
     const noScoreYet = !nojScore?.id;
@@ -461,12 +448,11 @@ export function FounderPackageFlow({ planTier }: { planTier: PlanTier }) {
     if (pendingReview && noScoreYet) {
       return (
         <div className="space-y-4 rounded-2xl border border-white/10 bg-[#070708] p-8 text-center shadow-card">
-          <p className="font-display text-xl text-[#f4f4f6]">Pre-verification in progress</p>
-          <p className="mx-auto max-w-md text-sm text-zinc-500">
-            Documents are locked for NOJ reviewer assignment. Administrators verify each artifact, then approve and
-            generate your NOJ score.
+          <p className="font-display text-xl text-[#f4f4f6]">{t("founderPackage.preverify.title")}</p>
+          <p className="mx-auto max-w-md text-sm text-zinc-500">{t("founderPackage.preverify.body")}</p>
+          <p className="text-xs text-zinc-600">
+            {t("founderPackage.preverify.status")} {currentPackage?.status}
           </p>
-          <p className="text-xs text-zinc-600">Package status: {currentPackage?.status}</p>
         </div>
       );
     }
@@ -474,7 +460,7 @@ export function FounderPackageFlow({ planTier }: { planTier: PlanTier }) {
     if (!nojScore) {
       return (
         <div className="rounded-2xl border border-white/10 bg-[#070708] p-8 text-center shadow-card">
-          <p className="text-sm text-zinc-500">Score not available yet — admin must approve and run NOJ generation.</p>
+          <p className="text-sm text-zinc-500">{t("founderPackage.scorePending")}</p>
         </div>
       );
     }
@@ -483,13 +469,16 @@ export function FounderPackageFlow({ planTier }: { planTier: PlanTier }) {
       <div className="space-y-8 rounded-2xl border border-white/10 bg-[#070708] p-6 shadow-card">
         <div className="flex flex-col items-center gap-6 md:flex-row md:items-start md:justify-between">
           <div className="text-center md:text-left">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-500">Pre-verification results</p>
-            <h2 className="font-display mt-2 text-2xl font-light text-[#f4f4f6]">NOJ institutional readiness</h2>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-500">{t("founderPackage.preverifyResults")}</p>
+            <h2 className="font-display mt-2 text-2xl font-light text-[#f4f4f6]">{t("founderPackage.readinessTitle")}</h2>
             <p className="mt-2 max-w-lg text-sm text-zinc-500">
-              Model {nojScore.model ?? "claude-sonnet-4-20250514"} · Generated {nojScore.created_at?.slice(0, 10) ?? "—"}
+              {t("founderPackage.modelLine", {
+                model: nojScore.model ?? "claude-sonnet-4-20250514",
+                date: nojScore.created_at?.slice(0, 10) ?? "—"
+              })}
             </p>
           </div>
-          <Gauge value={nojScore.total_score} />
+          <Gauge value={nojScore.total_score} scoreLabel={t("founderPackage.gauge.label")} />
         </div>
 
         <div className="grid gap-3 md:grid-cols-2">
@@ -499,7 +488,7 @@ export function FounderPackageFlow({ planTier }: { planTier: PlanTier }) {
             return (
               <div key={key} className="rounded-xl border border-white/8 bg-black/30 p-4">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-sm font-medium text-[#f4f4f6]">{categoryTitle[key]}</p>
+                  <p className="text-sm font-medium text-[#f4f4f6]">{t(`founderPackage.cat.${key}`)}</p>
                   <span className="font-display text-lg text-semantic-success">{sc}</span>
                 </div>
                 <p className="mt-2 text-xs leading-relaxed text-zinc-500">{slice?.summary ?? "—"}</p>
@@ -510,7 +499,7 @@ export function FounderPackageFlow({ planTier }: { planTier: PlanTier }) {
 
         {nojScore.breakdown && typeof nojScore.breakdown === "object" ? (
           <div className="rounded-xl border border-white/8 bg-black/20 p-4">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-500">Executive narrative</p>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-500">{t("founderPackage.execNarrative")}</p>
             <pre className="mt-3 overflow-auto text-xs text-zinc-400">{JSON.stringify(nojScore.breakdown, null, 2)}</pre>
           </div>
         ) : null}
@@ -519,74 +508,81 @@ export function FounderPackageFlow({ planTier }: { planTier: PlanTier }) {
   }
 
   function renderSummary() {
-    if (!paid) return <LockedTabNotice paidOnly />;
-    if (tabLocked("summary")) return <LockedTabNotice />;
+    if (!paid) return <LockedTabNotice paidOnly t={t} />;
+    if (tabLocked("summary")) return <LockedTabNotice t={t} />;
 
     return (
       <div className="space-y-6 rounded-2xl border border-white/10 bg-[#070708] p-6 shadow-card">
         <div>
-          <h2 className="font-display text-2xl font-light text-[#f4f4f6]">Verification summary report</h2>
-          <p className="mt-2 text-sm text-zinc-500">
-            Structured digest of your diligence package, reviewer notes, and NOJ scoring output.
-          </p>
+          <h2 className="font-display text-2xl font-light text-[#f4f4f6]">{t("founderPackage.summary.title")}</h2>
+          <p className="mt-2 text-sm text-zinc-500">{t("founderPackage.summary.subtitle")}</p>
         </div>
 
         <section className="rounded-xl border border-white/8 bg-black/25 p-4">
-          <h3 className="text-xs font-semibold uppercase tracking-[0.12em] text-zinc-500">Company snapshot</h3>
+          <h3 className="text-xs font-semibold uppercase tracking-[0.12em] text-zinc-500">{t("founderPackage.summary.companySnap")}</h3>
           <dl className="mt-3 grid gap-2 text-sm text-[#f4f4f6] md:grid-cols-2">
             <div>
-              <dt className="text-zinc-500">Company</dt>
+              <dt className="text-zinc-500">{t("founderPackage.summary.company")}</dt>
               <dd>{String(summaryPayload?.company_name ?? "—")}</dd>
             </div>
             <div>
-              <dt className="text-zinc-500">Founder</dt>
+              <dt className="text-zinc-500">{t("founderPackage.summary.founder")}</dt>
               <dd>{String(summaryPayload?.founder_name ?? "—")}</dd>
             </div>
             <div>
-              <dt className="text-zinc-500">Stage</dt>
+              <dt className="text-zinc-500">{t("founderPackage.summary.stage")}</dt>
               <dd>{String(summaryPayload?.current_stage ?? "—")}</dd>
             </div>
             <div>
-              <dt className="text-zinc-500">Capital seeking</dt>
+              <dt className="text-zinc-500">{t("founderPackage.summary.capital")}</dt>
               <dd>{String(summaryPayload?.capital_seeking ?? "—")}</dd>
             </div>
           </dl>
         </section>
 
         <section className="rounded-xl border border-white/8 bg-black/25 p-4">
-          <h3 className="text-xs font-semibold uppercase tracking-[0.12em] text-zinc-500">Verification & documents</h3>
+          <h3 className="text-xs font-semibold uppercase tracking-[0.12em] text-zinc-500">{t("founderPackage.summary.verifyDocs")}</h3>
           <ul className="mt-3 space-y-2 text-sm text-zinc-400">
             {documents.length ? (
               documents.map((d) => (
                 <li key={d.id}>
-                  <span className="text-[#f4f4f6]">{slugToLabel(d.document_type)}</span> · {d.status}
-                  {d.admin_note ? <span className="block text-xs text-zinc-500">Note: {d.admin_note}</span> : null}
+                  <span className="text-[#f4f4f6]">{docLabel(t, d.document_type, slugToLabel(d.document_type))}</span> ·{" "}
+                  {(() => {
+                    const sk = `founderPackage.docStatus.${d.status}`;
+                    const lbl = t(sk);
+                    return lbl === sk ? d.status.replaceAll("_", " ") : lbl;
+                  })()}
+                  {d.admin_note ? (
+                    <span className="block text-xs text-zinc-500">
+                      {t("founderPackage.summary.note")} {d.admin_note}
+                    </span>
+                  ) : null}
                 </li>
               ))
             ) : (
-              <li>No documents on file.</li>
+              <li>{t("founderPackage.summary.noDocs")}</li>
             )}
           </ul>
         </section>
 
         <section className="rounded-xl border border-white/8 bg-black/25 p-4">
-          <h3 className="text-xs font-semibold uppercase tracking-[0.12em] text-zinc-500">NOJ score</h3>
+          <h3 className="text-xs font-semibold uppercase tracking-[0.12em] text-zinc-500">{t("founderPackage.summary.nojTitle")}</h3>
           {nojScore ? (
             <div className="mt-3 flex flex-col items-start gap-4 md:flex-row md:items-center">
-              <Gauge value={nojScore.total_score} />
-              <p className="text-sm text-zinc-400">Institutional readiness composite from the latest approved model pass.</p>
+              <Gauge value={nojScore.total_score} scoreLabel={t("founderPackage.gauge.label")} />
+              <p className="text-sm text-zinc-400">{t("founderPackage.summary.nojBody")}</p>
             </div>
           ) : (
-            <p className="mt-3 text-sm text-zinc-500">Awaiting scored output.</p>
+            <p className="mt-3 text-sm text-zinc-500">{t("founderPackage.summary.awaiting")}</p>
           )}
         </section>
 
         <div className="flex flex-wrap gap-3">
           <button type="button" className="ds-btn-outline" onClick={() => void loadSummary()}>
-            Refresh summary data
+            {t("founderPackage.summary.refresh")}
           </button>
           <button type="button" className="ds-btn-outline" onClick={() => void downloadPdf()}>
-            Download PDF
+            {t("founderPackage.summary.downloadPdf")}
           </button>
           <button
             type="button"
@@ -594,12 +590,14 @@ export function FounderPackageFlow({ planTier }: { planTier: PlanTier }) {
             disabled={Boolean(currentPackage?.official_report_sent_at)}
             onClick={() => void sendOfficialReport()}
           >
-            {currentPackage?.official_report_sent_at ? "Report already sent" : "Send official report"}
+            {currentPackage?.official_report_sent_at ? t("founderPackage.summary.reportSent") : t("founderPackage.summary.sendReport")}
           </button>
         </div>
         {currentPackage?.official_report_sent_at ? (
           <p className="text-xs text-semantic-success">
-            Official report marked sent at {new Date(currentPackage.official_report_sent_at).toLocaleString()}.
+            {t("founderPackage.summary.sentAt", {
+              date: new Date(currentPackage.official_report_sent_at).toLocaleString()
+            })}
           </p>
         ) : null}
       </div>
@@ -608,15 +606,13 @@ export function FounderPackageFlow({ planTier }: { planTier: PlanTier }) {
 
   function renderMarketplace() {
     if (!paid || !marketPaid) {
-      return <UpgradePrompt title="Marketplace" body="Verified Founder unlocks investor matching and outbound package sends after the verification report is issued." />;
+      return <UpgradePrompt title={t("founderPackage.market.upgradeTitle")} body={t("founderPackage.market.upgradeBody")} />;
     }
-    if (tabLocked("marketplace")) return <LockedTabNotice />;
+    if (tabLocked("marketplace")) return <LockedTabNotice t={t} />;
 
     return (
       <div className="space-y-4">
-        <p className="text-sm text-zinc-500">
-          Distribution unlocks after your official verification report is sent. Match scores sort investors by thesis fit.
-        </p>
+        <p className="text-sm text-zinc-500">{t("founderPackage.market.body")}</p>
         <FounderMarketplace planTier={planTier} />
       </div>
     );
@@ -625,11 +621,9 @@ export function FounderPackageFlow({ planTier }: { planTier: PlanTier }) {
   return (
     <div className="space-y-8 bg-[#060608] pb-16 text-[#f4f4f6]">
       <div>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-zinc-500">Founder workspace</p>
-        <h1 className="font-display mt-2 text-3xl font-light tracking-tight md:text-4xl">Investment-ready package</h1>
-        <p className="mt-2 max-w-2xl text-sm text-zinc-500">
-          Four gated stages — documentation, pre-verification scoring, verification report, then marketplace distribution.
-        </p>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-zinc-500">{t("founderPackage.workspace.kicker")}</p>
+        <h1 className="font-display mt-2 text-3xl font-light tracking-tight md:text-4xl">{t("founderPackage.workspace.title")}</h1>
+        <p className="mt-2 max-w-2xl text-sm text-zinc-500">{t("founderPackage.workspace.subtitle")}</p>
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
@@ -638,7 +632,7 @@ export function FounderPackageFlow({ planTier }: { planTier: PlanTier }) {
           onChange={(e) => setCurrentPackageId(e.target.value)}
           className="ds-input max-w-md text-sm"
         >
-          <option value="">Select package</option>
+          <option value="">{t("founderPackage.selectPackage")}</option>
           {packages.map((pkg) => (
             <option key={pkg.id} value={pkg.id}>
               {pkg.id.slice(0, 8)} · {pkg.status} · score {pkg.readiness_score}
@@ -657,19 +651,19 @@ export function FounderPackageFlow({ planTier }: { planTier: PlanTier }) {
             }
           }}
         >
-          New package
+          {t("founderPackage.newPackage")}
         </button>
       </div>
 
       <div className="flex flex-wrap gap-2 border-b border-white/10 pb-3">
         {(
           [
-            ["documentation", "Documentation"],
-            ["preverification", "Pre-verification"],
-            ["summary", "Verification report"],
-            ["marketplace", "Marketplace"]
+            ["documentation", "founderPackage.tab.documentation"],
+            ["preverification", "founderPackage.tab.preverification"],
+            ["summary", "founderPackage.tab.summary"],
+            ["marketplace", "founderPackage.tab.marketplace"]
           ] as const
-        ).map(([id, label]) => {
+        ).map(([id, labelKey]) => {
           const locked = tabLocked(id as TabId);
           return (
             <button
@@ -686,7 +680,7 @@ export function FounderPackageFlow({ planTier }: { planTier: PlanTier }) {
               }`}
             >
               {locked ? <Lock className="h-3.5 w-3.5" aria-hidden /> : null}
-              {label}
+              {t(labelKey)}
             </button>
           );
         })}
@@ -699,10 +693,7 @@ export function FounderPackageFlow({ planTier }: { planTier: PlanTier }) {
 
       {!paid ? (
         <div className="max-w-xl">
-          <UpgradePrompt
-            title="Unlock the full diligence workflow"
-            body="Verified Founder ($39/mo) adds uploads, reviewer queueing, Claude-powered NOJ scoring, official reports, and marketplace distribution."
-          />
+          <UpgradePrompt title={t("founderPackage.unlock.title")} body={t("founderPackage.unlock.body")} />
         </div>
       ) : null}
 

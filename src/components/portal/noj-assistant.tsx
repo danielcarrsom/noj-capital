@@ -10,6 +10,7 @@ import {
 } from "react";
 import { clsx } from "clsx";
 import { X } from "lucide-react";
+import { useLanguage } from "@/lib/language-context";
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
 
@@ -21,17 +22,17 @@ export interface NojAssistantProps {
   planTier?: string | null;
 }
 
-const FOUNDER_SUGGESTIONS = [
-  "How can I strengthen my investor package before sharing it on NOJ?",
-  "What drives my readiness score — and what's the fastest improvement path?",
-  "How does NOJ marketplace matching work for founders?"
-];
+const FOUNDER_SUGGESTION_KEYS = [
+  "assistant.suggestion.founder.0",
+  "assistant.suggestion.founder.1",
+  "assistant.suggestion.founder.2"
+] as const;
 
-const INVESTOR_SUGGESTIONS = [
-  "How should I prioritize packages on my deal board?",
-  "What does Investor Pro unlock versus Free on NOJ?",
-  "How does NOJ help me diligence LatAm-ready founders responsibly?"
-];
+const INVESTOR_SUGGESTION_KEYS = [
+  "assistant.suggestion.investor.0",
+  "assistant.suggestion.investor.1",
+  "assistant.suggestion.investor.2"
+] as const;
 
 const FAB_BG = "#060608";
 const PANEL_BORDER = "1px solid rgba(244,244,246,0.1)";
@@ -59,9 +60,9 @@ class NojAssistantBoundary extends Component<{ children: ReactNode }, BoundarySt
   }
 }
 
-function TypingDots() {
+function TypingDots({ label }: { label: string }) {
   return (
-    <div className="flex items-center gap-1 px-1 py-0.5" aria-live="polite" aria-label="NOJ is typing">
+    <div className="flex items-center gap-1 px-1 py-0.5" aria-live="polite" aria-label={label}>
       {[0, 1, 2].map((i) => (
         <span
           key={i}
@@ -80,6 +81,7 @@ function NojAssistantInner({
   companyName,
   planTier
 }: NojAssistantProps) {
+  const { lang, t } = useLanguage();
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
@@ -87,7 +89,7 @@ function NojAssistantInner({
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const tierLabel = planTier ?? "unknown";
-  const suggestions = side === "founder" ? FOUNDER_SUGGESTIONS : INVESTOR_SUGGESTIONS;
+  const suggestionKeys = side === "founder" ? FOUNDER_SUGGESTION_KEYS : INVESTOR_SUGGESTION_KEYS;
 
   useEffect(() => {
     if (!scrollRef.current) return;
@@ -120,7 +122,8 @@ function NojAssistantInner({
           userRole,
           userName,
           companyName: companyName ?? undefined,
-          planTier: tierLabel
+          planTier: tierLabel,
+          lang
         })
       });
 
@@ -129,15 +132,12 @@ function NojAssistantInner({
         typeof data.reply === "string"
           ? data.reply
           : typeof data.error === "string"
-            ? `Sorry — ${data.error}`
-            : "Something went wrong. Please try again in a moment.";
+            ? t("assistant.errorPrefix", { error: data.error })
+            : t("assistant.errorGeneric");
 
       setMessages((prev) => [...prev, { role: "assistant", content: reply }]);
     } catch {
-      setMessages((prev) => [
-        ...prev,
-        { role: "assistant", content: "Network error — check your connection and try again." }
-      ]);
+      setMessages((prev) => [...prev, { role: "assistant", content: t("assistant.errorNetwork") }]);
     } finally {
       setLoading(false);
     }
@@ -148,11 +148,13 @@ function NojAssistantInner({
     void submitContent(input);
   }
 
+  const roleLabel = side === "founder" ? t("assistant.role.founder") : t("assistant.role.investor");
+
   return (
     <>
       <button
         type="button"
-        aria-label={open ? "Close NOJ assistant" : "Open NOJ assistant"}
+        aria-label={open ? t("assistant.fab.close") : t("assistant.fab.open")}
         aria-expanded={open}
         className={clsx(
           "fixed bottom-5 right-5 z-50 flex h-14 w-14 items-center justify-center rounded-full shadow-lift md:bottom-6 md:right-6",
@@ -177,13 +179,13 @@ function NojAssistantInner({
           <div>
             <div className="flex items-baseline gap-2">
               <span className="text-base font-bold text-white">NOJ</span>
-              <span className="text-sm text-white/65">AI Assistant</span>
+              <span className="text-sm text-white/65">{t("assistant.header.ai")}</span>
             </div>
           </div>
           <button
             type="button"
             className="rounded-full p-1.5 text-white/75 transition hover:bg-white/10 hover:text-white"
-            aria-label="Close assistant"
+            aria-label={t("assistant.close")}
             onClick={closePanel}
           >
             <X size={20} aria-hidden />
@@ -192,10 +194,7 @@ function NojAssistantInner({
 
         <div ref={scrollRef} className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4">
           {messages.length === 0 && (
-            <p className="text-sm leading-relaxed text-white/65">
-              Ask NOJ Capital anything about readiness, diligence, tiers, marketplace, or navigating this portal —
-              tailored for you as a {side === "founder" ? "founder" : "investor"}.
-            </p>
+            <p className="text-sm leading-relaxed text-white/65">{t("assistant.intro", { role: roleLabel })}</p>
           )}
 
           {messages.map((m, i) =>
@@ -237,23 +236,23 @@ function NojAssistantInner({
                 className="flex items-center rounded-2xl px-4 py-2"
                 style={{ backgroundColor: "rgba(244,244,246,0.06)" }}
               >
-                <TypingDots />
+                <TypingDots label={t("assistant.typing")} />
               </div>
             </div>
           )}
 
           {messages.length === 0 && (
             <div className="flex flex-wrap gap-2 pt-1">
-              {suggestions.map((label) => (
+              {suggestionKeys.map((key) => (
                 <button
-                  key={label}
+                  key={key}
                   type="button"
                   className="rounded-full border px-3 py-1.5 text-left text-xs font-medium text-white/85 transition hover:bg-white/10"
                   style={{ borderColor: "rgba(244,244,246,0.22)" }}
-                  onClick={() => void submitContent(label)}
+                  onClick={() => void submitContent(t(key))}
                   disabled={loading}
                 >
-                  {label}
+                  {t(key)}
                 </button>
               ))}
             </div>
@@ -269,7 +268,7 @@ function NojAssistantInner({
             <input
               className="min-w-0 flex-1 rounded-xl border bg-transparent px-3 py-2.5 text-[15px] text-white outline-none placeholder:text-white/40 focus:ring-1 focus:ring-white/30"
               style={{ borderColor: "rgba(244,244,246,0.18)" }}
-              placeholder="Message NOJ…"
+              placeholder={t("assistant.placeholder")}
               value={input}
               onChange={(e) => setInput(e.target.value)}
               disabled={loading}
@@ -280,7 +279,7 @@ function NojAssistantInner({
               className="shrink-0 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-black transition hover:bg-white/90 disabled:opacity-40"
               disabled={loading || !input.trim()}
             >
-              Send
+              {t("assistant.send")}
             </button>
           </div>
         </form>

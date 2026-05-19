@@ -8,11 +8,11 @@ import { requirePortalUser } from "@/lib/portal-auth";
 import { createClient } from "@/lib/supabase/server";
 
 const side = [
-  { href: "/portal/founder/package", label: "Workspace" },
-  { href: "/portal/founder/profile", label: "Profile" },
-  { href: "/portal/founder/summaries", label: "Summaries" },
-  { href: "/portal/founder/marketplace", label: "Marketplace" }
-];
+  { href: "/portal/founder/package", labelKey: "portal.founder.nav.workspace" },
+  { href: "/portal/founder/profile", labelKey: "portal.founder.nav.profile" },
+  { href: "/portal/founder/summaries", labelKey: "portal.founder.nav.summaries" },
+  { href: "/portal/founder/marketplace", labelKey: "portal.founder.nav.marketplace" }
+] as const;
 
 export default async function FounderPortalLayout({ children }: { children: ReactNode }) {
   const { user, profile } = await requirePortalUser("founder");
@@ -46,7 +46,7 @@ export default async function FounderPortalLayout({ children }: { children: Reac
 
   return (
     <div className="flex min-h-screen flex-col md:flex-row">
-      <PortalSidebar title="Entrepreneur" items={side} />
+      <PortalSidebar titleKey="portal.sidebar.founderTitle" items={side} />
       <div className="flex-1 px-4 py-6 md:px-10 md:py-10">
         <PlanUpgradeBanner side="founder" planTier={profile.plan_tier} role={profile.role as UserRole} />
         <FounderTabNav />
