@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { Lock } from "lucide-react";
 import { FounderMarketplace } from "@/components/portal/founder-marketplace";
 import { UpgradePrompt } from "@/components/portal/upgrade-prompt";
@@ -22,6 +23,7 @@ type PkgRow = {
   status: string;
   readiness_score: number;
   official_report_sent_at?: string | null;
+  updated_at?: string | null;
 };
 
 type DocRow = {
@@ -101,6 +103,7 @@ function LockedTabNotice({ paidOnly, t }: { paidOnly?: boolean; t: (key: string)
 
 export function FounderPackageFlow({ planTier }: { planTier: PlanTier }) {
   const { t } = useLanguage();
+  const searchParams = useSearchParams();
   const paid = canFounderAccessScoring(planTier);
   const marketPaid = canFounderAccessMarketplace(planTier);
   const [tab, setTab] = useState<TabId>("documentation");
@@ -110,6 +113,7 @@ export function FounderPackageFlow({ planTier }: { planTier: PlanTier }) {
   const [nojScore, setNojScore] = useState<NojScoreRow | null>(null);
   const [summaryPayload, setSummaryPayload] = useState<Record<string, unknown> | null>(null);
   const [message, setMessage] = useState("");
+  const [highlightDocSlug, setHighlightDocSlug] = useState<string | null>(null);
 
   const loadPackages = useCallback(async () => {
     const res = await fetch("/api/founder/packages");
@@ -142,6 +146,17 @@ export function FounderPackageFlow({ planTier }: { planTier: PlanTier }) {
   useEffect(() => {
     void loadPackages();
   }, [loadPackages]);
+
+  useEffect(() => {
+    const highlight = searchParams.get("highlight")?.trim();
+    if (!highlight) return;
+    setHighlightDocSlug(highlight);
+    setTab("documentation");
+    const timer = window.setTimeout(() => {
+      document.getElementById(`founder-doc-${highlight}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 120);
+    return () => window.clearTimeout(timer);
+  }, [searchParams]);
 
   useEffect(() => {
     if (currentPackageId) {
@@ -380,7 +395,10 @@ export function FounderPackageFlow({ planTier }: { planTier: PlanTier }) {
                   return (
                     <li
                       key={def.slug}
-                      className="flex flex-col gap-3 border-b border-white/5 pb-4 last:border-0 last:pb-0 md:flex-row md:items-center md:justify-between"
+                      id={`founder-doc-${def.slug}`}
+                      className={`flex flex-col gap-3 border-b border-white/5 pb-4 last:border-0 last:pb-0 md:flex-row md:items-center md:justify-between ${
+                        highlightDocSlug === def.slug ? "rounded-xl ring-2 ring-[#f59e0b]/60 ring-offset-2 ring-offset-[#070708]" : ""
+                      }`}
                     >
                       <div>
                         <p className="text-sm text-[#f4f4f6]">{docLabel(t, def.slug, def.label)}</p>

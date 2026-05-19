@@ -50,7 +50,7 @@ function amountCents(plan: SubscriptionCheckoutPlan): number {
 }
 
 function successPath(plan: SubscriptionCheckoutPlan): string {
-  return plan === "verified_founder" ? "/portal/founder?checkout=success" : "/portal/investor/deals?checkout=success";
+  return plan === "verified_founder" ? "/portal/founder?checkout=success" : "/portal/investor/deal-flow?checkout=success";
 }
 
 export async function POST(request: Request) {

@@ -15,5 +15,5 @@ export default async function InvestorPortalIndex() {
     .maybeSingle();
 
   if (!inv?.onboarding_completed_at) redirect("/portal/investor/onboarding");
-  redirect("/portal/investor/deals");
+  redirect("/portal/investor/deal-flow");
 }

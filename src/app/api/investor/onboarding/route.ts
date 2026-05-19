@@ -13,11 +13,13 @@ const schema = z.object({
       avatar_url: z.string().url().optional().or(z.literal(""))
     })
     .optional(),
-  investor_type: z.enum(["vc", "accelerator", "angel", "family_office"]).optional(),
+  investor_type: z
+    .enum(["vc", "accelerator", "angel", "family_office", "corporate_vc", "hedge_fund"])
+    .optional(),
   thesis: z
     .object({
       industries: z.array(z.string()).min(1),
-      regions: z.array(z.string()).min(1),
+      regions: z.array(z.string()).default([]),
       stages: z.array(z.enum(["idea", "pre_seed", "seed", "series_a", "series_b_plus"])).min(1),
       ticket_min_cents: z.number().int().min(0),
       ticket_max_cents: z.number().int().min(0),

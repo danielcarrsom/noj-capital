@@ -14,7 +14,26 @@ export type StartupStage =
   | "seed"
   | "series_a"
   | "series_b_plus";
-export type InvestorType = "vc" | "accelerator" | "angel" | "family_office";
+export type InvestorType =
+  | "vc"
+  | "accelerator"
+  | "angel"
+  | "family_office"
+  | "corporate_vc"
+  | "hedge_fund";
+
+/** Row shape for `investor_profiles` (phase9+). Restart `npm run dev` after DB migrations so Supabase schema cache picks up new columns. */
+export interface InvestorProfileRow {
+  user_id: string;
+  full_name: string | null;
+  phone: string | null;
+  country: string | null;
+  city: string | null;
+  avatar_url: string | null;
+  region: string | null;
+  investor_type: InvestorType | null;
+  onboarding_completed_at: string | null;
+}
 
 export type DocumentStatus =
   | "pending"

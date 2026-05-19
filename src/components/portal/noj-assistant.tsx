@@ -86,7 +86,24 @@ function NojAssistantInner({
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [pageContext, setPageContext] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (side !== "founder") return;
+    const onCtx = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ tab?: string; state?: number; totalScore?: number | null }>).detail;
+      if (detail?.tab !== "noj_score") return;
+      const parts = [
+        "Founder is viewing the NOJ Score tab.",
+        detail.state != null ? `Display state: ${detail.state}.` : null,
+        detail.totalScore != null ? `Latest score: ${detail.totalScore}/100.` : "No generated score yet."
+      ].filter(Boolean);
+      setPageContext(parts.join(" "));
+    };
+    window.addEventListener("noj-assistant-context", onCtx);
+    return () => window.removeEventListener("noj-assistant-context", onCtx);
+  }, [side]);
 
   const tierLabel = planTier ?? "unknown";
   const suggestionKeys = side === "founder" ? FOUNDER_SUGGESTION_KEYS : INVESTOR_SUGGESTION_KEYS;
@@ -123,7 +140,8 @@ function NojAssistantInner({
           userName,
           companyName: companyName ?? undefined,
           planTier: tierLabel,
-          lang
+          lang,
+          pageContext: pageContext ?? undefined
         })
       });
 
@@ -166,14 +184,13 @@ function NojAssistantInner({
         N
       </button>
 
+      {open ? (
       <div
         className={clsx(
-          "fixed z-50 flex flex-col overflow-hidden shadow-lift transition-transform duration-300 ease-out",
-          "inset-0 h-full w-full max-h-none max-w-none rounded-none md:inset-auto md:bottom-6 md:right-6 md:h-[520px] md:w-[380px] md:max-h-[calc(100dvh-3rem)] md:rounded-2xl",
-          open ? "pointer-events-auto translate-y-0" : "pointer-events-none translate-y-full md:translate-y-[110%]"
+          "fixed z-50 flex flex-col overflow-hidden shadow-lift",
+          "inset-0 h-full w-full max-h-none max-w-none rounded-none md:inset-auto md:bottom-6 md:right-6 md:h-[520px] md:w-[380px] md:max-h-[calc(100dvh-3rem)] md:rounded-2xl"
         )}
         style={{ backgroundColor: PANEL_BG, border: PANEL_BORDER }}
-        aria-hidden={!open}
       >
         <header className="flex shrink-0 items-start justify-between border-b px-5 py-4" style={{ borderColor: "rgba(244,244,246,0.1)" }}>
           <div>
@@ -284,6 +301,7 @@ function NojAssistantInner({
           </div>
         </form>
       </div>
+      ) : null}
     </>
   );
 }

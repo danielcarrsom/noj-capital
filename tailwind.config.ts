@@ -48,7 +48,14 @@ const config: Config = {
         "on-primary": "#000000",
         /** Text on light featured surfaces */
         "on-dark": "#0a0a0a",
-        "on-dark-soft": "#52525b"
+        "on-dark-soft": "#52525b",
+        /** Portal / investor onboarding chips */
+        noj: {
+          white: "#ffffff",
+          black: "#000000",
+          line: "#262626",
+          dim: "#71717a"
+        }
       },
       fontFamily: {
         sans: ["var(--font-inter)", "Inter", "ui-sans-serif", "system-ui", "sans-serif"]
