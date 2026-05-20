@@ -2,11 +2,14 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireUser } from "@/lib/founder";
 
+const avatarUrlField = z.string().url().optional().or(z.literal(""));
+
 const schema = z.object({
   full_name: z.string().min(2),
   phone: z.string().optional().default(""),
   country: z.string().min(2),
   city: z.string().optional().default(""),
+  avatar_url: avatarUrlField.optional(),
   team_size: z.coerce.number().int().min(0).optional().default(0),
   company_name: z.string().min(2),
   roc_number: z.string().optional().default(""),
@@ -35,7 +38,9 @@ export async function GET() {
     .maybeSingle();
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  return NextResponse.json({ data: data ?? {} });
+  return NextResponse.json({
+    data: { ...(data ?? {}), user_id: auth.user.id }
+  });
 }
 
 function stripNulls(row: Record<string, unknown>) {
@@ -66,9 +71,12 @@ function baseDefaults() {
     current_stage: "idea" as const,
     capital_seeking: 0,
     use_of_funds: "",
-    previous_funding_raised: 0
+    previous_funding_raised: 0,
+    avatar_url: ""
   };
 }
+
+const avatarOnlySchema = z.object({ avatar_url: avatarUrlField });
 
 export async function POST(request: Request) {
   const auth = await requireUser();
@@ -81,6 +89,20 @@ export async function POST(request: Request) {
     .maybeSingle();
 
   const payload = await request.json().catch(() => ({}));
+
+  const avatarOnly = avatarOnlySchema.safeParse(payload);
+  if (avatarOnly.success && Object.keys(payload as object).length === 1) {
+    const { error } = await auth.supabase.from("founder_profiles").upsert(
+      {
+        user_id: auth.user.id,
+        avatar_url: avatarOnly.data.avatar_url || null
+      },
+      { onConflict: "user_id" }
+    );
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ ok: true });
+  }
+
   const partial = schema.partial().safeParse(payload);
   if (!partial.success) {
     return NextResponse.json({ error: "Invalid founder application." }, { status: 400 });
@@ -107,10 +129,14 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid founder application." }, { status: 400 });
   }
 
+  const avatarUrl =
+    typeof merged.avatar_url === "string" && merged.avatar_url.trim() ? merged.avatar_url.trim() : null;
+
   const { error } = await auth.supabase.from("founder_profiles").upsert(
     {
       user_id: auth.user.id,
-      ...parsed.data
+      ...parsed.data,
+      avatar_url: avatarUrl
     },
     { onConflict: "user_id" }
   );

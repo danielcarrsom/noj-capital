@@ -18,9 +18,22 @@ const EN: Record<string, string> = {
   "portal.sidebar.founderTitle": "Entrepreneur",
   "portal.sidebar.investorTitle": "Investor",
   "portal.sidebar.plansBilling": "Plans & billing",
+  "portal.sidebar.terms": "Terms & Conditions",
+
+  "marketing.footer.copyright": "© 2026 NOJ Capital",
+  "marketing.footer.beta": "Beta",
+  "marketing.footer.terms": "Terms & Conditions",
+  "marketing.betaBanner":
+    "NOJ Capital is in beta — features, pricing, and availability may change without notice.",
+  "marketing.betaBannerDismiss": "Dismiss beta notice",
+
+  "auth.signUp.termsPrefix": "I have read and agree to the",
+  "auth.signUp.termsLink": "Terms and Conditions",
+  "auth.signUp.termsError": "You must agree to the Terms and Conditions to create an account.",
   "portal.founder.nav.workspace": "Workspace",
   "portal.founder.nav.profile": "Profile",
   "portal.founder.nav.nojScore": "NOJ Score",
+  "portal.founder.nav.messages": "Messages",
   "portal.founder.nav.summaries": "Summaries",
   "portal.founder.nav.marketplace": "Marketplace",
   "portal.investor.nav.dealFlow": "Deal flow",
@@ -62,9 +75,16 @@ const EN: Record<string, string> = {
   "portal.investor.packages.reply": "Reply",
   "portal.investor.packages.memo": "Investment memo",
   "portal.investor.messages.search": "Search conversations",
+  "portal.investor.messages.searchUsers": "Search founders and investors…",
+  "portal.investor.messages.emptyAll":
+    "No conversations yet. Search for founders above to start a conversation.",
   "portal.investor.messages.placeholder": "Type a message…",
   "portal.investor.messages.send": "Send",
-  "portal.investor.messages.select": "Select a conversation",
+  "portal.investor.messages.select": "Select a conversation or search for someone new",
+  "portal.investor.messages.approve": "Approve",
+  "portal.investor.messages.decline": "Decline",
+  "portal.investor.messages.pendingRequest": "Connection request from founder",
+  "portal.investor.messages.connected": "Connected",
   "portal.investor.matches.subtitle": "AI-powered matches with detailed breakdowns.",
   "portal.investor.matches.message": "Send message",
   "portal.investor.matches.schedule": "Schedule call",
@@ -165,8 +185,44 @@ const EN: Record<string, string> = {
   "founderTabs.package": "My package",
   "founderTabs.profile": "My profile",
   "founderTabs.nojScore": "NOJ Score",
+  "founderTabs.messages": "Messages",
   "founderTabs.summaries": "Past summaries",
   "founderTabs.marketplace": "Marketplace",
+
+  "portal.founder.messages.searchPlaceholder": "Search investors and founders…",
+  "portal.founder.messages.tabMatched": "Matched",
+  "portal.founder.messages.tabAll": "All conversations",
+  "portal.founder.messages.emptyMatched":
+    "No matched conversations yet. Connect with investors in the marketplace.",
+  "portal.founder.messages.emptyAll":
+    "No conversations yet. Search for investors above to start a conversation.",
+  "portal.founder.messages.pending": "PENDING",
+  "portal.founder.messages.back": "Back",
+  "portal.founder.messages.connected": "Connected",
+  "portal.founder.messages.viewProfile": "View profile",
+  "portal.founder.messages.declined": "Connection declined",
+  "portal.founder.messages.pendingBanner":
+    "Connection pending — waiting for [Name] to approve your message request.",
+  "portal.founder.messages.coldIntro":
+    "You can send one message to introduce yourself. [Name] will need to approve your request before you can continue the conversation.",
+  "portal.founder.messages.seen": "Seen",
+  "portal.founder.messages.coldSent":
+    "Message sent — waiting for [Name] to approve your connection request. You can send more messages once they approve.",
+  "portal.founder.messages.introPlaceholder": "Write your introduction…",
+  "portal.founder.messages.placeholder": "Type a message…",
+  "portal.founder.messages.sendIntro": "Send introduction",
+  "portal.founder.messages.send": "Send",
+  "portal.founder.messages.select": "Select a conversation or search for someone new",
+
+  "portal.messages.newGroup": "New group",
+  "portal.messages.groupName": "Group name",
+  "portal.messages.addMembers": "Add members",
+  "portal.messages.createGroup": "Create group",
+  "portal.messages.cancel": "Cancel",
+  "portal.messages.members": "members",
+  "portal.messages.membersPanel": "Members",
+  "portal.messages.minMembers": "Add at least 2 other members (you are included automatically).",
+  "portal.messages.unnamedGroup": "Group",
 
   // Home
   "home.hero.kicker": "LATIN AMERICA'S INVESTMENT READINESS STANDARD",
@@ -784,7 +840,93 @@ const EN: Record<string, string> = {
   "finprep.bookmark.add": "Bookmark",
   "finprep.bookmark.remove": "Remove bookmark",
   "finprep.bookmark.loginRequired": "Sign in to bookmark resources.",
-  "finprep.bookmark.error": "Could not update bookmark."
+  "finprep.bookmark.error": "Could not update bookmark.",
+
+  // About page
+  "about.hero.eyebrow": "ABOUT NOJ CAPITAL",
+  "about.hero.title": "The investment readiness\nstandard for Latin America.",
+  "about.hero.subtitle":
+    "Most Latin American founders never get funded — not because their companies aren't good, but because they aren't prepared. NOJ Capital exists to fix that.",
+  "about.hero.ctaStart": "Start free",
+  "about.hero.ctaPricing": "View pricing",
+  "about.problem.title": "The problem we're solving",
+  "about.problem.c1.title": "Founders aren't prepared",
+  "about.problem.c1.body":
+    "Most LATAM founders approach investors with incomplete documentation, inconsistent financials, and no standardized way to present their company. Investors pass — not because the business is bad, but because the package is unprofessional.",
+  "about.problem.c2.title": "Investors can't trust the data",
+  "about.problem.c2.body":
+    "Without standardized verification, investors spend months doing manual due diligence on every deal. There is no infrastructure for trust between LATAM founders and institutional capital.",
+  "about.problem.c3.title": "The ecosystem lacks infrastructure",
+  "about.problem.c3.body":
+    "Latin America produces world-class entrepreneurs. What it lacks is the financial infrastructure to connect them with the capital they deserve. NOJ Capital is that infrastructure.",
+  "about.what.title": "What NOJ Capital does",
+  "about.what.subtitle": "Four tools. One mission.",
+  "about.feature1.tag": "FEATURE 01",
+  "about.feature1.title": "AI-Powered Readiness Scoring",
+  "about.feature1.body":
+    "The NOJ Score evaluates your company across 7 weighted categories — documentation, financial health, traction, team quality, governance, legal risk, and industry-specific intelligence. It gives founders a clear picture of where they stand and what to improve, and gives investors a trusted, standardized signal they can act on.",
+  "about.feature2.tag": "FEATURE 02",
+  "about.feature2.title": "Document Verification",
+  "about.feature2.body":
+    "Every document submitted to NOJ Capital is reviewed by our team. Incorporation records, financial statements, cap tables, tax filings, and compliance documents are organized, verified, and presented in a standardized format that institutional investors recognize and trust.",
+  "about.feature3.tag": "FEATURE 03",
+  "about.feature3.title": "Curated Investor Marketplace",
+  "about.feature3.body":
+    "NOJ Capital's matching algorithm connects verified founders with investors whose thesis, stage preference, geography, and ticket size align with their company. No more cold emails. No more guessing. The right investors see the right companies.",
+  "about.feature4.tag": "FEATURE 04",
+  "about.feature4.title": "FINPREP Library",
+  "about.feature4.body":
+    "Before founders can get verified, they need to know what investors expect. FINPREP is NOJ Capital's curated library of the best resources on the internet — from Y Combinator, Sequoia, a16z, Carta, Cooley GO, and more — organized by document type and founder stage.",
+  "about.how.title": "How it works",
+  "about.how.subtitle": "From signup to investor-ready in four steps.",
+  "about.step1.title": "Create your account",
+  "about.step1":
+    "Sign up as a Founder or Investor. Free accounts get access to your basic profile, FINPREP library, and your basic investor-ready document package.",
+  "about.step2.title": "Build your documentation package",
+  "about.step2":
+    "Upload your corporate, financial, legal, and business documents. NOJ guides you through exactly what is needed with descriptions, examples, and FINPREP resources for each.",
+  "about.step3.title": "Get verified and scored",
+  "about.step3":
+    "Our team reviews your documents. Our AI generates your NOJ Readiness Score — a detailed breakdown across 7 categories with specific recommendations to improve.",
+  "about.step4.title": "Enter the marketplace",
+  "about.step4":
+    "Once verified, your company appears in the NOJ investor marketplace matched to investors whose thesis aligns with your company. Send your official verification report directly to investors.",
+  "about.who.title": "Built for founders and investors",
+  "about.founder.title": "For Founders",
+  "about.founder.b1": "Know exactly what investors expect",
+  "about.founder.b2": "Get your documents organized and verified",
+  "about.founder.b3": "Receive your AI-powered NOJ Readiness Score",
+  "about.founder.b4": "Understand your strengths and what to improve",
+  "about.founder.b5": "Access curated resources from top VCs and law firms",
+  "about.founder.b6": "Connect with investors aligned to your thesis",
+  "about.founder.b7": "Send official verification reports directly to investors",
+  "about.founder.cta": "Start as a Founder",
+  "about.investor.title": "For Investors",
+  "about.investor.b1": "Access verified, standardized deal flow",
+  "about.investor.b2": "Filter by NOJ Score, stage, industry, and geography",
+  "about.investor.b3": "Trust the data — every document has been reviewed",
+  "about.investor.b4": "Receive official investment packages from founders",
+  "about.investor.b5": "AI-generated investment memos on any company",
+  "about.investor.b6": "Message founders directly through the platform",
+  "about.investor.b7": "Track your portfolio and deal flow in one place",
+  "about.investor.cta": "Join as an Investor",
+  "about.mission.tag": "OUR PURPOSE",
+  "about.mission.text":
+    "Standardize startup readiness, increase transparency, and connect credible founders with aligned investors through trusted infrastructure.",
+  "about.vision.text":
+    "A Latin America where every high-potential founder has access to the preparation, verification, and investor connections they need to build generational companies — regardless of where they went to school, who they know, or what city they're from.",
+  "about.stats.s1": "Categories in the NOJ Score",
+  "about.stats.s2": "Document types organized and verified",
+  "about.stats.s3": "User roles: Founders and Investors",
+  "about.stats.s4": "Mission: Democratize access to capital in LATAM",
+  "about.beta.title": "We are in Beta",
+  "about.beta.body":
+    "NOJ Capital is currently in its beta phase. This means features are actively being developed, some things may not work perfectly, and we are learning from every founder and investor who uses the platform. We are transparent about this because we believe trust is built through honesty, not polish.\n\nNothing on this platform constitutes investment advice. The NOJ Score is an organizational readiness tool, not a financial recommendation. Always consult qualified professionals before making investment decisions.",
+  "about.beta.termsLink": "Read our full Terms & Conditions",
+  "about.cta.title": "Ready to become investor-ready?",
+  "about.cta.subtitle": "Join NOJ Capital for free. No credit card required.",
+  "about.cta.start": "Start free",
+  "about.cta.pricing": "View pricing"
 };
 
 const ES: Record<string, string> = {
@@ -802,9 +944,23 @@ const ES: Record<string, string> = {
   "portal.sidebar.founderTitle": "Emprendedor",
   "portal.sidebar.investorTitle": "Inversionista",
   "portal.sidebar.plansBilling": "Planes y facturación",
+  "portal.sidebar.terms": "Términos y condiciones",
+
+  "marketing.footer.copyright": "© 2026 NOJ Capital",
+  "marketing.footer.beta": "Beta",
+  "marketing.footer.terms": "Términos y condiciones",
+  "marketing.betaBanner":
+    "NOJ Capital está en beta — las funciones, precios y disponibilidad pueden cambiar sin previo aviso.",
+  "marketing.betaBannerDismiss": "Cerrar aviso de beta",
+
+  "auth.signUp.termsPrefix": "He leído y acepto los",
+  "auth.signUp.termsLink": "Términos y condiciones",
+  "auth.signUp.termsError": "Debes aceptar los Términos y condiciones para crear una cuenta.",
+
   "portal.founder.nav.workspace": "Espacio de trabajo",
   "portal.founder.nav.profile": "Perfil",
   "portal.founder.nav.nojScore": "NOJ Score",
+  "portal.founder.nav.messages": "Mensajes",
   "portal.founder.nav.summaries": "Resúmenes",
   "portal.founder.nav.marketplace": "Marketplace",
   "portal.investor.nav.dealFlow": "Flujo de deals",
@@ -846,9 +1002,16 @@ const ES: Record<string, string> = {
   "portal.investor.packages.reply": "Responder",
   "portal.investor.packages.memo": "Memo de inversión",
   "portal.investor.messages.search": "Buscar conversaciones",
+  "portal.investor.messages.searchUsers": "Buscar fundadores e inversionistas…",
+  "portal.investor.messages.emptyAll":
+    "Aún no hay conversaciones. Busca fundadores arriba para iniciar una conversación.",
   "portal.investor.messages.placeholder": "Escribe un mensaje…",
   "portal.investor.messages.send": "Enviar",
-  "portal.investor.messages.select": "Selecciona una conversación",
+  "portal.investor.messages.select": "Selecciona una conversación o busca a alguien nuevo",
+  "portal.investor.messages.approve": "Aprobar",
+  "portal.investor.messages.decline": "Rechazar",
+  "portal.investor.messages.pendingRequest": "Solicitud de conexión de fundador",
+  "portal.investor.messages.connected": "Conectado",
   "portal.investor.matches.subtitle": "Matches con IA y desglose detallado.",
   "portal.investor.matches.message": "Enviar mensaje",
   "portal.investor.matches.schedule": "Agendar llamada",
@@ -947,8 +1110,44 @@ const ES: Record<string, string> = {
   "founderTabs.package": "Mi paquete",
   "founderTabs.profile": "Mi perfil",
   "founderTabs.nojScore": "NOJ Score",
+  "founderTabs.messages": "Mensajes",
   "founderTabs.summaries": "Resúmenes anteriores",
   "founderTabs.marketplace": "Marketplace",
+
+  "portal.founder.messages.searchPlaceholder": "Buscar inversionistas y fundadores…",
+  "portal.founder.messages.tabMatched": "Conectados",
+  "portal.founder.messages.tabAll": "Todas las conversaciones",
+  "portal.founder.messages.emptyMatched":
+    "Aún no hay conversaciones conectadas. Conecta con inversionistas en el marketplace.",
+  "portal.founder.messages.emptyAll":
+    "Aún no hay conversaciones. Busca inversionistas arriba para iniciar una.",
+  "portal.founder.messages.pending": "PENDIENTE",
+  "portal.founder.messages.back": "Volver",
+  "portal.founder.messages.connected": "Conectado",
+  "portal.founder.messages.viewProfile": "Ver perfil",
+  "portal.founder.messages.declined": "Conexión rechazada",
+  "portal.founder.messages.pendingBanner":
+    "Conexión pendiente — esperando que [Name] apruebe tu solicitud de mensaje.",
+  "portal.founder.messages.coldIntro":
+    "Puedes enviar un mensaje para presentarte. [Name] deberá aprobar tu solicitud antes de continuar la conversación.",
+  "portal.founder.messages.seen": "Visto",
+  "portal.founder.messages.coldSent":
+    "Mensaje enviado — esperando que [Name] apruebe tu solicitud. Podrás enviar más mensajes cuando apruebe.",
+  "portal.founder.messages.introPlaceholder": "Escribe tu presentación…",
+  "portal.founder.messages.placeholder": "Escribe un mensaje…",
+  "portal.founder.messages.sendIntro": "Enviar presentación",
+  "portal.founder.messages.send": "Enviar",
+  "portal.founder.messages.select": "Selecciona una conversación o busca a alguien nuevo",
+
+  "portal.messages.newGroup": "Nuevo grupo",
+  "portal.messages.groupName": "Nombre del grupo",
+  "portal.messages.addMembers": "Agregar miembros",
+  "portal.messages.createGroup": "Crear grupo",
+  "portal.messages.cancel": "Cancelar",
+  "portal.messages.members": "miembros",
+  "portal.messages.membersPanel": "Miembros",
+  "portal.messages.minMembers": "Agrega al menos 2 miembros más (tú se incluye automáticamente).",
+  "portal.messages.unnamedGroup": "Grupo",
 
   "home.hero.kicker": "EL ESTÁNDAR DE PREPARACIÓN PARA INVERSIÓN EN LATINOAMÉRICA",
   "home.hero.title": "La plataforma que consigue financiamiento para fundadores latinoamericanos.",
@@ -1560,7 +1759,92 @@ const ES: Record<string, string> = {
   "finprep.bookmark.add": "Guardar",
   "finprep.bookmark.remove": "Quitar guardado",
   "finprep.bookmark.loginRequired": "Inicia sesión para guardar recursos.",
-  "finprep.bookmark.error": "No se pudo actualizar el guardado."
+  "finprep.bookmark.error": "No se pudo actualizar el guardado.",
+
+  "about.hero.eyebrow": "SOBRE NOJ CAPITAL",
+  "about.hero.title": "El estándar de preparación\npara inversión en Latinoamérica.",
+  "about.hero.subtitle":
+    "La mayoría de los fundadores latinoamericanos nunca reciben financiamiento — no porque sus empresas no sean buenas, sino porque no están preparados. NOJ Capital existe para cambiar eso.",
+  "about.hero.ctaStart": "Empezar gratis",
+  "about.hero.ctaPricing": "Ver precios",
+  "about.problem.title": "El problema que resolvemos",
+  "about.problem.c1.title": "Los fundadores no están preparados",
+  "about.problem.c1.body":
+    "La mayoría de fundadores en LATAM se acercan a inversionistas con documentación incompleta, finanzas inconsistentes y sin una forma estandarizada de presentar su empresa. Los inversionistas pasan — no porque el negocio sea malo, sino porque el paquete no es profesional.",
+  "about.problem.c2.title": "Los inversionistas no pueden confiar en los datos",
+  "about.problem.c2.body":
+    "Sin verificación estandarizada, los inversionistas dedican meses a due diligence manual en cada deal. No existe infraestructura de confianza entre fundadores de LATAM y capital institucional.",
+  "about.problem.c3.title": "Al ecosistema le falta infraestructura",
+  "about.problem.c3.body":
+    "Latinoamérica produce emprendedores de clase mundial. Lo que falta es la infraestructura financiera para conectarlos con el capital que merecen. NOJ Capital es esa infraestructura.",
+  "about.what.title": "Qué hace NOJ Capital",
+  "about.what.subtitle": "Cuatro herramientas. Una misión.",
+  "about.feature1.tag": "FUNCIONALIDAD 01",
+  "about.feature1.title": "Puntuación de preparación con IA",
+  "about.feature1.body":
+    "El NOJ Score evalúa tu empresa en 7 categorías ponderadas — documentación, salud financiera, tracción, equipo, gobernanza, riesgo legal e inteligencia por industria. Da a los fundadores una imagen clara de dónde están y qué mejorar, y a los inversionistas una señal estandarizada en la que pueden actuar.",
+  "about.feature2.tag": "FUNCIONALIDAD 02",
+  "about.feature2.title": "Verificación de documentos",
+  "about.feature2.body":
+    "Cada documento enviado a NOJ Capital es revisado por nuestro equipo. Constitución, estados financieros, cap tables, declaraciones fiscales y cumplimiento se organizan, verifican y presentan en un formato que los inversionistas institucionales reconocen y confían.",
+  "about.feature3.tag": "FUNCIONALIDAD 03",
+  "about.feature3.title": "Marketplace de inversionistas",
+  "about.feature3.body":
+    "El algoritmo de NOJ Capital conecta fundadores verificados con inversionistas cuya tesis, etapa, geografía y ticket coinciden con su empresa. Sin cold emails. Sin adivinar. Los inversionistas correctos ven las empresas correctas.",
+  "about.feature4.tag": "FUNCIONALIDAD 04",
+  "about.feature4.title": "Biblioteca FINPREP",
+  "about.feature4.body":
+    "Antes de verificarse, los fundadores deben saber qué esperan los inversionistas. FINPREP es la biblioteca curada de NOJ Capital con los mejores recursos — de Y Combinator, Sequoia, a16z, Carta, Cooley GO y más — organizados por tipo de documento y etapa.",
+  "about.how.title": "Cómo funciona",
+  "about.how.subtitle": "Del registro a investor-ready en cuatro pasos.",
+  "about.step1.title": "Crea tu cuenta",
+  "about.step1":
+    "Regístrate como Fundador o Inversionista. Las cuentas gratis incluyen perfil básico, biblioteca FINPREP y tu paquete básico de documentos listo para inversionistas.",
+  "about.step2.title": "Arma tu paquete de documentación",
+  "about.step2":
+    "Sube documentos corporativos, financieros, legales y de negocio. NOJ te guía con descripciones, ejemplos y recursos FINPREP para cada uno.",
+  "about.step3.title": "Verifícate y obtén tu score",
+  "about.step3":
+    "Nuestro equipo revisa tus documentos. La IA genera tu NOJ Readiness Score — un desglose en 7 categorías con recomendaciones específicas para mejorar.",
+  "about.step4.title": "Entra al marketplace",
+  "about.step4":
+    "Una vez verificado, tu empresa aparece en el marketplace de NOJ emparejada con inversionistas alineados a tu tesis. Envía tu reporte oficial de verificación directamente a inversionistas.",
+  "about.who.title": "Hecho para fundadores e inversionistas",
+  "about.founder.title": "Para fundadores",
+  "about.founder.b1": "Saber exactamente qué esperan los inversionistas",
+  "about.founder.b2": "Organizar y verificar tus documentos",
+  "about.founder.b3": "Recibir tu NOJ Readiness Score con IA",
+  "about.founder.b4": "Entender fortalezas y áreas de mejora",
+  "about.founder.b5": "Acceder a recursos curados de VCs y bufetes top",
+  "about.founder.b6": "Conectar con inversionistas alineados a tu tesis",
+  "about.founder.b7": "Enviar reportes oficiales de verificación a inversionistas",
+  "about.founder.cta": "Empezar como fundador",
+  "about.investor.title": "Para inversionistas",
+  "about.investor.b1": "Acceder a deal flow verificado y estandarizado",
+  "about.investor.b2": "Filtrar por NOJ Score, etapa, industria y geografía",
+  "about.investor.b3": "Confiar en los datos — cada documento fue revisado",
+  "about.investor.b4": "Recibir paquetes oficiales de inversión de fundadores",
+  "about.investor.b5": "Memos de inversión generados con IA por empresa",
+  "about.investor.b6": "Mensajear fundadores directamente en la plataforma",
+  "about.investor.b7": "Gestionar portafolio y deal flow en un solo lugar",
+  "about.investor.cta": "Unirse como inversionista",
+  "about.mission.tag": "NUESTRO PROPÓSITO",
+  "about.mission.text":
+    "Estandarizar la preparación de startups, aumentar la transparencia y conectar fundadores creíbles con inversionistas alineados mediante infraestructura de confianza.",
+  "about.vision.text":
+    "Una Latinoamérica donde todo fundador con alto potencial tenga acceso a la preparación, verificación y conexiones con inversionistas que necesita para construir empresas generacionales — sin importar su universidad, red o ciudad.",
+  "about.stats.s1": "Categorías en el NOJ Score",
+  "about.stats.s2": "Tipos de documentos organizados y verificados",
+  "about.stats.s3": "Roles: fundadores e inversionistas",
+  "about.stats.s4": "Misión: democratizar el acceso al capital en LATAM",
+  "about.beta.title": "Estamos en Beta",
+  "about.beta.body":
+    "NOJ Capital está en fase beta. Las funciones se desarrollan activamente, algunas cosas pueden no funcionar perfectamente y aprendemos de cada fundador e inversionista que usa la plataforma. Somos transparentes porque la confianza se construye con honestidad, no con pulido.\n\nNada en esta plataforma constituye asesoría de inversión. El NOJ Score es una herramienta de preparación organizacional, no una recomendación financiera. Consulta siempre a profesionales calificados antes de invertir.",
+  "about.beta.termsLink": "Leer Términos y condiciones completos",
+  "about.cta.title": "¿Listo para estar investor-ready?",
+  "about.cta.subtitle": "Únete a NOJ Capital gratis. Sin tarjeta de crédito.",
+  "about.cta.start": "Empezar gratis",
+  "about.cta.pricing": "Ver precios"
 };
 
 export const translations = { en: EN, es: ES } as const;

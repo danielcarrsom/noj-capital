@@ -41,6 +41,17 @@ export type DocumentStatus =
   | "verified"
   | "action_required";
 
+/** Row shape for `founder_profiles` (phase16+). */
+export interface FounderProfileRow {
+  user_id: string;
+  full_name: string | null;
+  phone: string | null;
+  country: string | null;
+  city: string | null;
+  avatar_url: string | null;
+  company_name: string | null;
+}
+
 export interface FounderApplication {
   founderName: string;
   email: string;

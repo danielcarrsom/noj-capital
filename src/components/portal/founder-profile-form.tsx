@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
+import { FounderAvatarUpload } from "@/components/portal/founder-avatar-upload";
 
 type Row = Record<string, unknown>;
 
@@ -9,14 +10,33 @@ const stages = ["idea", "pre_seed", "seed", "series_a", "series_b_plus"] as cons
 export function FounderProfileForm() {
   const [row, setRow] = useState<Row | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  const [avatarUrl, setAvatarUrl] = useState("");
+  const [fullName, setFullName] = useState("");
 
   useEffect(() => {
     void (async () => {
       const res = await fetch("/api/founder/application");
       const json = await res.json();
-      setRow(json.data ?? {});
+      const data = (json.data ?? {}) as Row;
+      setRow(data);
+      setAvatarUrl(data.avatar_url == null ? "" : String(data.avatar_url));
+      setFullName(data.full_name == null ? "" : String(data.full_name));
     })();
   }, []);
+
+  async function persistAvatar(url: string) {
+    const res = await fetch("/api/founder/application", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ avatar_url: url })
+    });
+    if (!res.ok) {
+      const json = await res.json().catch(() => ({}));
+      return { ok: false, error: (json as { error?: string }).error ?? "Could not save." };
+    }
+    setRow((r) => (r ? { ...r, avatar_url: url } : r));
+    return { ok: true };
+  }
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -25,6 +45,7 @@ export function FounderProfileForm() {
     const team = Number(payload.team_size ?? 0);
     const body = {
       ...payload,
+      avatar_url: avatarUrl || undefined,
       team_size: team,
       employee_count: Number(payload.employee_count ?? team),
       year_founded: Number(payload.year_founded),
@@ -44,9 +65,18 @@ export function FounderProfileForm() {
 
   const g = (k: string) => (row[k] == null ? "" : String(row[k]));
 
+  const userId = g("user_id");
+
   return (
     <form onSubmit={onSubmit} className="space-y-8 font-[family-name:var(--font-dm-mono)] text-sm">
       <section className="space-y-4">
+        <FounderAvatarUpload
+          userId={userId}
+          fullName={fullName}
+          value={avatarUrl}
+          onChange={setAvatarUrl}
+          onPersist={persistAvatar}
+        />
         <h2 className="font-[family-name:var(--font-dm-mono)] text-xs uppercase tracking-widest text-noj-dim">Founder</h2>
         <div className="grid gap-4 md:grid-cols-2">
           <label className="block space-y-1 md:col-span-2">
@@ -56,6 +86,7 @@ export function FounderProfileForm() {
               defaultValue={g("full_name")}
               required
               minLength={2}
+              onChange={(e) => setFullName(e.target.value)}
               className="w-full rounded-lg border border-noj-line bg-transparent px-3 py-2 text-noj-white"
             />
           </label>

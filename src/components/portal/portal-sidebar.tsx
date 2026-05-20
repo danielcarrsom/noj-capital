@@ -39,11 +39,17 @@ export function PortalSidebar({ titleKey, items }: { titleKey: string; items: re
         <Link href="/pricing" className="text-[13px] text-ink-muted hover:text-ink-primary">
           {t("portal.sidebar.plansBilling")}
         </Link>
+        <Link href="/terms" className="text-xs text-ink-muted hover:text-ink-primary">
+          {t("portal.sidebar.terms")}
+        </Link>
         <LogoutButton className="text-left text-[13px] font-medium text-ink-muted hover:text-semantic-error" />
       </div>
       <div className="mt-6 flex flex-col gap-3 border-t border-hairline pt-6 md:hidden">
         <Link href="/pricing" className="text-[13px] text-ink-muted hover:text-ink-primary">
           {t("portal.sidebar.plansBilling")}
+        </Link>
+        <Link href="/terms" className="text-xs text-ink-muted hover:text-ink-primary">
+          {t("portal.sidebar.terms")}
         </Link>
         <LogoutButton className="text-left text-[13px] font-medium text-ink-muted hover:text-semantic-error" />
       </div>

@@ -8,6 +8,7 @@ const tabs = [
   { href: "/portal/founder/package", labelKey: "founderTabs.package" },
   { href: "/portal/founder/profile", labelKey: "founderTabs.profile" },
   { href: "/portal/founder/noj-score", labelKey: "founderTabs.nojScore" },
+  { href: "/portal/founder/messages", labelKey: "founderTabs.messages" },
   { href: "/portal/founder/summaries", labelKey: "founderTabs.summaries" },
   { href: "/portal/founder/marketplace", labelKey: "founderTabs.marketplace" }
 ] as const;

@@ -15,6 +15,8 @@ export function SignUpForm({ plan, submitted, noticeKey, errorCode }: Props) {
   const { t } = useLanguage();
   const [busy, setBusy] = useState(false);
   const [clientError, setClientError] = useState<string | null>(null);
+  const [termsAccepted, setTermsAccepted] = useState(false);
+  const [termsError, setTermsError] = useState(false);
 
   const signInHref = plan ? `/auth/sign-in?plan=${encodeURIComponent(plan)}` : "/auth/sign-in";
 
@@ -72,20 +74,32 @@ export function SignUpForm({ plan, submitted, noticeKey, errorCode }: Props) {
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setClientError(null);
+    setTermsError(false);
+
+    if (!termsAccepted) {
+      setTermsError(true);
+      return;
+    }
+
     setBusy(true);
 
     const form = e.currentTarget;
-    const fd = new FormData(form);
-    const email = fd.get("email");
-    const password = fd.get("password");
-    const planField = fd.get("plan");
+    const email = (form.elements.namedItem("email") as HTMLInputElement | null)?.value ?? "";
+    const password = (form.elements.namedItem("password") as HTMLInputElement | null)?.value ?? "";
+    const planValue =
+      plan ?? (form.elements.namedItem("plan") as HTMLInputElement | null)?.value ?? "";
+
+    const fd = new FormData();
+    fd.append("email", email);
+    fd.append("password", password);
+    if (planValue) fd.append("plan", planValue);
 
     // eslint-disable-next-line no-console
     console.log("[sign-up form] submit", {
       planFromProp: plan ?? null,
-      planFromForm: planField,
-      emailLen: typeof email === "string" ? email.length : 0,
-      passwordLen: typeof password === "string" ? password.length : 0
+      planFromForm: planValue || null,
+      emailLen: email.length,
+      passwordLen: password.length
     });
 
     try {
@@ -148,6 +162,32 @@ export function SignUpForm({ plan, submitted, noticeKey, errorCode }: Props) {
           className="ds-input"
           disabled={busy}
         />
+        <label className="flex cursor-pointer items-start gap-3 text-[13px] leading-snug text-ink-muted">
+          <input
+            type="checkbox"
+            checked={termsAccepted}
+            onChange={(e) => {
+              setTermsAccepted(e.target.checked);
+              if (e.target.checked) setTermsError(false);
+            }}
+            disabled={busy}
+            className="mt-0.5 h-4 w-4 shrink-0 rounded border-hairline-strong bg-surface-strong accent-ink-primary"
+          />
+          <span>
+            {t("auth.signUp.termsPrefix")}{" "}
+            <Link
+              href="/terms"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-ink-body underline-offset-2 hover:text-ink-primary hover:underline"
+            >
+              {t("auth.signUp.termsLink")}
+            </Link>
+          </span>
+        </label>
+        {termsError ? (
+          <p className="-mt-2 text-[13px] text-semantic-error">{t("auth.signUp.termsError")}</p>
+        ) : null}
         <button type="submit" className="ds-btn-primary w-full sm:w-auto" disabled={busy}>
           {busy ? t("auth.signUp.submitBusy") : plan ? t("auth.signUp.submitCheckout") : t("auth.signUp.submit")}
         </button>

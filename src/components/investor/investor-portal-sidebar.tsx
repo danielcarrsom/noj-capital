@@ -53,11 +53,17 @@ export function InvestorPortalSidebar({ isPro }: { isPro: boolean }) {
         <Link href="/pricing" className="text-[13px] text-ink-muted hover:text-ink-primary">
           {t("portal.sidebar.plansBilling")}
         </Link>
+        <Link href="/terms" className="text-xs text-ink-muted hover:text-ink-primary">
+          {t("portal.sidebar.terms")}
+        </Link>
         <LogoutButton className="text-left text-[13px] font-medium text-ink-muted hover:text-semantic-error" />
       </div>
       <div className="mt-6 flex flex-col gap-3 border-t border-[rgba(244,244,246,0.08)] pt-6 md:hidden">
         <Link href="/pricing" className="text-[13px] text-ink-muted hover:text-ink-primary">
           {t("portal.sidebar.plansBilling")}
+        </Link>
+        <Link href="/terms" className="text-xs text-ink-muted hover:text-ink-primary">
+          {t("portal.sidebar.terms")}
         </Link>
         <LogoutButton className="text-left text-[13px] font-medium text-ink-muted hover:text-semantic-error" />
       </div>
