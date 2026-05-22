@@ -7,10 +7,10 @@ import { AdminShell } from "@/components/admin/shell";
 export default async function AdminLayout({ children }: { children: ReactNode }) {
   const { user } = await guardDashboard({ role: "admin" });
   const supabase = await createClient();
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("admin_display_name")
-    .eq("id", user.id)
+  const { data: adminProfile } = await supabase
+    .from("admin_profiles")
+    .select("full_name")
+    .eq("user_id", user.id)
     .maybeSingle();
 
   const { data: fp } = await supabase
@@ -20,7 +20,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
     .maybeSingle();
 
   const userName =
-    profile?.admin_display_name?.trim() ||
+    adminProfile?.full_name?.trim() ||
     fp?.full_name?.trim() ||
     user.email?.split("@")[0] ||
     "Admin";

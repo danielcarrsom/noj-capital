@@ -1,5 +1,5 @@
 import type { createAdminClient } from "@/lib/supabase/admin";
-import { NOJ_ADMIN_DEFAULT_NAME, nojAdminProfileSnippet } from "@/lib/messages-admin-branding";
+import { nojAdminProfileSnippet } from "@/lib/messages-admin-branding";
 
 export type ProfileSnippet = {
   user_id: string;
@@ -20,7 +20,7 @@ export function roleDisplayLabel(role: string): string {
 export function snippetDisplayName(snippet: ProfileSnippet | null | undefined): string | null {
   if (!snippet) return null;
   if (snippet.role === "admin") {
-    return snippet.full_name?.trim() || NOJ_ADMIN_DEFAULT_NAME;
+    return snippet.full_name?.trim() || snippet.company_name?.trim() || null;
   }
   return snippet.full_name?.trim() || snippet.company_name?.trim() || null;
 }
@@ -63,17 +63,21 @@ export function threadParticipantLabels(
 
 export const participantFieldsFromThread = threadParticipantLabels;
 
-function adminSnippetFromProfileRow(
-  userId: string,
-  row: {
-    admin_display_name?: string | null;
-    admin_avatar_url?: string | null;
-  } | null
-): ProfileSnippet {
-  return nojAdminProfileSnippet(userId, {
-    full_name: (row?.admin_display_name as string | null) ?? null,
-    avatar_url: (row?.admin_avatar_url as string | null) ?? null
-  });
+type AdminProfileRow = {
+  user_id: string;
+  full_name: string | null;
+  avatar_url: string | null;
+  profiles: { role: string } | { role: string }[];
+};
+
+function adminRowFromJoin(row: AdminProfileRow): { user_id: string; full_name: string | null; avatar_url: string | null } {
+  const profile = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles;
+  if (profile?.role !== "admin") return { user_id: row.user_id, full_name: null, avatar_url: null };
+  return {
+    user_id: row.user_id,
+    full_name: row.full_name,
+    avatar_url: row.avatar_url
+  };
 }
 
 export async function loadPeerProfiles(
@@ -127,18 +131,49 @@ export async function loadPeerProfiles(
     unresolved.push(id);
   }
 
-  if (unresolved.length) {
+  if (!unresolved.length) return map;
+
+  const { data: adminRows } = await admin
+    .from("admin_profiles")
+    .select("user_id,full_name,avatar_url,profiles!inner(role)")
+    .in("user_id", unresolved)
+    .eq("profiles.role", "admin");
+
+  const adminById = new Map(
+    (adminRows ?? []).map((row) => {
+      const parsed = adminRowFromJoin(row as AdminProfileRow);
+      return [parsed.user_id, parsed] as const;
+    })
+  );
+
+  const stillUnresolved: string[] = [];
+  for (const id of unresolved) {
+    const adminRow = adminById.get(id);
+    if (adminRow) {
+      map.set(
+        id,
+        nojAdminProfileSnippet(id, {
+          full_name: adminRow.full_name,
+          avatar_url: adminRow.avatar_url
+        })
+      );
+      continue;
+    }
+    stillUnresolved.push(id);
+  }
+
+  if (stillUnresolved.length) {
     const { data: profiles } = await admin
       .from("profiles")
-      .select("id,role,admin_display_name,admin_avatar_url")
-      .in("id", unresolved);
+      .select("id,role")
+      .in("id", stillUnresolved);
 
     const profileById = new Map((profiles ?? []).map((p) => [p.id as string, p]));
 
-    for (const id of unresolved) {
+    for (const id of stillUnresolved) {
       const p = profileById.get(id);
       if (p?.role === "admin") {
-        map.set(id, adminSnippetFromProfileRow(id, p));
+        map.set(id, nojAdminProfileSnippet(id));
         continue;
       }
 

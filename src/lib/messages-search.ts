@@ -1,5 +1,5 @@
 import type { createAdminClient } from "@/lib/supabase/admin";
-import { NOJ_ADMIN_DEFAULT_NAME } from "@/lib/messages-admin-branding";
+import { nojAdminProfileSnippet } from "@/lib/messages-admin-branding";
 
 export type SearchUserResult = {
   user_id: string;
@@ -34,19 +34,25 @@ export async function searchMessageUsers(
   let adminHits: SearchUserResult[] = [];
   if (options?.searchAllProfiles) {
     const { data: adminProfiles } = await admin
-      .from("profiles")
-      .select("id,admin_display_name,admin_avatar_url")
-      .eq("role", "admin")
-      .neq("id", excludeUserId)
-      .or(`admin_display_name.ilike.%${q}%`)
+      .from("admin_profiles")
+      .select("user_id,full_name,avatar_url,profiles!inner(role)")
+      .eq("profiles.role", "admin")
+      .neq("user_id", excludeUserId)
+      .or(`full_name.ilike.%${q}%`)
       .limit(5);
-    adminHits = (adminProfiles ?? []).map((p) => ({
-      user_id: p.id as string,
-      full_name: (p.admin_display_name as string | null)?.trim() || NOJ_ADMIN_DEFAULT_NAME,
-      company_name: "NOJ Capital",
-      avatar_url: (p.admin_avatar_url as string | null) ?? null,
-      role: "admin"
-    }));
+    adminHits = (adminProfiles ?? []).map((row) => {
+      const snippet = nojAdminProfileSnippet(row.user_id as string, {
+        full_name: (row.full_name as string | null) ?? null,
+        avatar_url: (row.avatar_url as string | null) ?? null
+      });
+      return {
+        user_id: snippet.user_id,
+        full_name: snippet.full_name,
+        company_name: snippet.company_name ?? null,
+        avatar_url: snippet.avatar_url ?? null,
+        role: snippet.role
+      };
+    });
   }
 
   const userIds = [

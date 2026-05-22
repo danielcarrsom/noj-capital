@@ -7,8 +7,8 @@ import { AdminButton, AdminCard, AdminError, AdminSkeleton, useAdminToast } from
 type ProfileData = {
   id: string;
   email?: string;
-  admin_display_name: string | null;
-  admin_avatar_url: string | null;
+  full_name: string | null;
+  avatar_url: string | null;
 };
 
 export function ProfilePanel() {
@@ -18,8 +18,8 @@ export function ProfilePanel() {
   const [avatar, setAvatar] = useState("");
 
   useEffect(() => {
-    if (data?.admin_display_name) setName(data.admin_display_name);
-    if (data?.admin_avatar_url) setAvatar(data.admin_avatar_url);
+    if (data?.full_name) setName(data.full_name);
+    if (data?.avatar_url) setAvatar(data.avatar_url);
   }, [data]);
 
   async function save(e: FormEvent) {
@@ -28,8 +28,8 @@ export function ProfilePanel() {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        admin_display_name: name,
-        admin_avatar_url: avatar || null
+        full_name: name,
+        avatar_url: avatar || null
       })
     });
     if (err) toast("error", err);

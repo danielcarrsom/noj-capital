@@ -22,8 +22,8 @@ export function AdminProfileView() {
       const res = await fetch("/api/admin/profile");
       const json = await res.json();
       if (!res.ok) throw new Error(json.error ?? "Failed");
-      setDisplayName(json.data?.admin_display_name ?? "");
-      setAvatarUrl(json.data?.admin_avatar_url ?? "");
+      setDisplayName(json.data?.full_name ?? "");
+      setAvatarUrl(json.data?.avatar_url ?? "");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Error");
     } finally {
@@ -40,8 +40,8 @@ export function AdminProfileView() {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        admin_display_name: displayName,
-        admin_avatar_url: avatarUrl
+        full_name: displayName,
+        avatar_url: avatarUrl || null
       })
     });
     if (!res.ok) {

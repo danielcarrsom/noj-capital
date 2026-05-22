@@ -23,9 +23,7 @@ export async function GET(request: Request) {
 
   let query = admin
     .from("profiles")
-    .select(
-      "id,role,plan_tier,created_at,updated_at,suspended,last_active_at,admin_display_name,admin_avatar_url"
-    )
+    .select("id,role,plan_tier,created_at,updated_at,suspended,last_active_at")
     .order("created_at", { ascending: false })
     .limit(500);
 
@@ -36,7 +34,7 @@ export async function GET(request: Request) {
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
   const ids = (profiles ?? []).map((p) => p.id);
-  const [founders, investors, emails] = await Promise.all([
+  const [founders, investors, adminProfiles, emails] = await Promise.all([
     ids.length
       ? admin
           .from("founder_profiles")
@@ -49,11 +47,18 @@ export async function GET(request: Request) {
           .select("user_id,full_name,country,investor_type,professional_info")
           .in("user_id", ids)
       : { data: [] },
+    ids.length
+      ? admin
+          .from("admin_profiles")
+          .select("user_id,full_name,title,bio,linkedin_url,avatar_url")
+          .in("user_id", ids)
+      : { data: [] },
     ids.length ? admin.auth.admin.listUsers({ perPage: 500 }) : { data: { users: [] } }
   ]);
 
   const founderMap = new Map((founders.data ?? []).map((f) => [f.user_id, f]));
   const investorMap = new Map((investors.data ?? []).map((i) => [i.user_id, i]));
+  const adminProfileMap = new Map((adminProfiles.data ?? []).map((a) => [a.user_id, a]));
   const emailMap = new Map(
     (emails.data?.users ?? []).map((u) => [u.id, u.email ?? ""])
   );
@@ -62,7 +67,8 @@ export async function GET(request: Request) {
     ...p,
     email: emailMap.get(p.id) ?? "",
     founder: founderMap.get(p.id) ?? null,
-    investor: investorMap.get(p.id) ?? null
+    investor: investorMap.get(p.id) ?? null,
+    admin_profile: adminProfileMap.get(p.id) ?? null
   }));
 
   if (q) {

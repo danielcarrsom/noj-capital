@@ -29,9 +29,8 @@ create index if not exists error_logs_created_at_idx on public.error_logs (creat
 
 alter table public.profiles
   add column if not exists suspended boolean not null default false,
-  add column if not exists last_active_at timestamptz,
-  add column if not exists admin_display_name text,
-  add column if not exists admin_avatar_url text;
+  add column if not exists last_active_at timestamptz;
+-- Admin messaging identity: public.admin_profiles (see phase24_admin_profiles.sql)
 
 alter table public.admin_audit_logs
   add column if not exists target_user_id uuid references public.profiles (id) on delete set null,
