@@ -48,20 +48,23 @@ export function InvestorProfilePortal() {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        full_name: profile.full_name,
-        phone: profile.phone,
-        country: profile.country,
-        city: profile.city,
-        investor_type: profile.investor_type,
-        bio: profile.bio,
-        investment_thesis: profile.investment_thesis,
+        full_name: profile.full_name ?? null,
+        phone: profile.phone ?? null,
+        country: profile.country ?? null,
+        city: profile.city ?? null,
+        avatar_url: profile.avatar_url ?? null,
+        investor_type: profile.investor_type ?? null,
+        bio: profile.bio ?? null,
+        investment_thesis: profile.investment_thesis ?? null,
         industries: Array.isArray(profile.industries) ? profile.industries : [],
-        linkedin_url: profile.linkedin_url,
-        website_url: profile.website_url,
-        years_investing: profile.years_investing,
-        investments_count: profile.investments_count,
-        avg_check_size: profile.avg_check_size,
-        notification_prefs: profile.notification_prefs
+        linkedin_url: profile.linkedin_url ?? null,
+        website_url: profile.website_url ?? null,
+        years_investing: profile.years_investing ?? null,
+        investments_count: profile.investments_count ?? null,
+        avg_check_size: profile.avg_check_size ?? null,
+        ...(profile.notification_prefs != null
+          ? { notification_prefs: profile.notification_prefs }
+          : {})
       })
     });
     setSaving(false);

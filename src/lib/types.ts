@@ -33,6 +33,14 @@ export interface InvestorProfileRow {
   region: string | null;
   investor_type: InvestorType | null;
   onboarding_completed_at: string | null;
+  bio: string | null;
+  investment_thesis: string | null;
+  linkedin_url: string | null;
+  website_url: string | null;
+  years_investing: string | null;
+  investments_count: string | null;
+  avg_check_size: string | null;
+  notification_prefs: Record<string, boolean>;
 }
 
 export type DocumentStatus =
