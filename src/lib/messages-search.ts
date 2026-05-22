@@ -1,4 +1,5 @@
 import type { createAdminClient } from "@/lib/supabase/admin";
+import { NOJ_ADMIN_DEFAULT_NAME } from "@/lib/messages-admin-branding";
 
 export type SearchUserResult = {
   user_id: string;
@@ -11,7 +12,8 @@ export type SearchUserResult = {
 export async function searchMessageUsers(
   admin: ReturnType<typeof createAdminClient>,
   searchQ: string,
-  excludeUserId: string
+  excludeUserId: string,
+  options?: { searchAllProfiles?: boolean }
 ): Promise<SearchUserResult[]> {
   const q = searchQ.trim().toLowerCase();
   if (q.length < 2) return [];
@@ -29,6 +31,24 @@ export async function searchMessageUsers(
     .ilike("full_name", `%${q}%`)
     .limit(15);
 
+  let adminHits: SearchUserResult[] = [];
+  if (options?.searchAllProfiles) {
+    const { data: adminProfiles } = await admin
+      .from("profiles")
+      .select("id,admin_display_name,admin_avatar_url")
+      .eq("role", "admin")
+      .neq("id", excludeUserId)
+      .or(`admin_display_name.ilike.%${q}%`)
+      .limit(5);
+    adminHits = (adminProfiles ?? []).map((p) => ({
+      user_id: p.id as string,
+      full_name: (p.admin_display_name as string | null)?.trim() || NOJ_ADMIN_DEFAULT_NAME,
+      company_name: "NOJ Capital",
+      avatar_url: (p.admin_avatar_url as string | null) ?? null,
+      role: "admin"
+    }));
+  }
+
   const userIds = [
     ...(founders ?? []).map((f) => f.user_id as string),
     ...(investors ?? []).map((i) => i.user_id as string)
@@ -40,6 +60,7 @@ export async function searchMessageUsers(
   const roleMap = Object.fromEntries((roles ?? []).map((r) => [r.id, r.role]));
 
   const results: SearchUserResult[] = [
+    ...adminHits,
     ...(founders ?? []).map((f) => ({
       user_id: f.user_id as string,
       full_name: f.full_name as string | null,

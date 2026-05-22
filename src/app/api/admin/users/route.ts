@@ -46,7 +46,7 @@ export async function GET(request: Request) {
     ids.length
       ? admin
           .from("investor_profiles")
-          .select("user_id,full_name,firm_name,country,investor_type")
+          .select("user_id,full_name,country,investor_type,professional_info")
           .in("user_id", ids)
       : { data: [] },
     ids.length ? admin.auth.admin.listUsers({ perPage: 500 }) : { data: { users: [] } }
@@ -72,7 +72,7 @@ export async function GET(request: Request) {
         r.founder?.full_name,
         r.founder?.company_name,
         r.investor?.full_name,
-        r.investor?.firm_name,
+        r.investor?.professional_info,
         r.id
       ]
         .filter(Boolean)

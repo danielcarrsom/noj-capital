@@ -244,6 +244,7 @@ const EN: Record<string, string> = {
   "portal.messages.membersPanel": "Members",
   "portal.messages.minMembers": "Add at least 2 other members (you are included automatically).",
   "portal.messages.unnamedGroup": "Group",
+  "portal.messages.adminTitle": "Messages",
 
   // Home
   "home.hero.kicker": "LATIN AMERICA'S INVESTMENT READINESS STANDARD",
@@ -1190,6 +1191,7 @@ const ES: Record<string, string> = {
   "portal.messages.membersPanel": "Miembros",
   "portal.messages.minMembers": "Agrega al menos 2 miembros más (tú se incluye automáticamente).",
   "portal.messages.unnamedGroup": "Grupo",
+  "portal.messages.adminTitle": "Mensajes",
 
   "home.hero.kicker": "EL ESTÁNDAR DE PREPARACIÓN PARA INVERSIÓN EN LATINOAMÉRICA",
   "home.hero.title": "La plataforma que consigue financiamiento para fundadores latinoamericanos.",

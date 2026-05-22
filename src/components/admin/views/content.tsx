@@ -71,7 +71,13 @@ export function AdminContentView() {
     await fetch("/api/admin/finprep/resources", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: r.id, published: !r.published })
+      body: JSON.stringify({
+        id: r.id,
+        category: r.category,
+        title: r.title,
+        content_link: r.content_link,
+        published: !r.published
+      })
     });
     void load();
   }

@@ -79,7 +79,14 @@ function Avatar({ peer, labelOverride }: { peer: SearchUser | null; labelOverrid
 }
 
 function RoleBadge({ role }: { role: string }) {
-  const label = role === "investor" ? "INVESTOR" : role === "founder" ? "FOUNDER" : role.toUpperCase();
+  const label =
+    role === "investor"
+      ? "INVESTOR"
+      : role === "founder"
+        ? "FOUNDER"
+        : role === "admin"
+          ? "ADMIN"
+          : role.toUpperCase();
   return (
     <span className="rounded px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-ink-muted ring-1 ring-[rgba(244,244,246,0.12)]">
       {label}
@@ -103,8 +110,9 @@ function sameDay(a: string, b: string): boolean {
 
 export type MessagesInboxProps = {
   userId: string;
-  variant: "founder" | "investor";
-  titleKey: string;
+  variant: "founder" | "investor" | "admin";
+  titleKey?: string;
+  title?: string;
   peerParam?: "peer" | "founder";
 };
 
@@ -112,10 +120,12 @@ export function MessagesInbox({
   userId,
   variant,
   titleKey,
+  title,
   peerParam = "peer"
 }: MessagesInboxProps) {
   const { t } = useLanguage();
   const params = useSearchParams();
+  const isAdmin = variant === "admin";
   const isFounder = variant === "founder";
 
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -232,12 +242,15 @@ export function MessagesInbox({
       return;
     }
     const timer = setTimeout(() => {
-      void fetch(`/api/messages/search-users?q=${encodeURIComponent(q)}`)
+      const searchUrl = isAdmin
+        ? `/api/admin/messages/search?q=${encodeURIComponent(q)}`
+        : `/api/messages/search-users?q=${encodeURIComponent(q)}`;
+      void fetch(searchUrl)
         .then((r) => r.json())
         .then((json) => setSearchResults(excludeSelf(json.data ?? [], userId)));
     }, 300);
     return () => clearTimeout(timer);
-  }, [search, userId]);
+  }, [search, userId, isAdmin]);
 
   useEffect(() => {
     const q = groupSearch.trim();
@@ -246,12 +259,15 @@ export function MessagesInbox({
       return;
     }
     const timer = setTimeout(() => {
-      void fetch(`/api/messages/search-users?q=${encodeURIComponent(q)}`)
+      const searchUrl = isAdmin
+        ? `/api/admin/messages/search?q=${encodeURIComponent(q)}`
+        : `/api/messages/search-users?q=${encodeURIComponent(q)}`;
+      void fetch(searchUrl)
         .then((r) => r.json())
         .then((json) => setGroupSearchResults(excludeSelf(json.data ?? [], userId)));
     }, 300);
     return () => clearTimeout(timer);
-  }, [groupSearch, userId]);
+  }, [groupSearch, userId, isAdmin]);
 
   const activeConv = conversations.find((c) => c.threadId === activeThreadId);
   const isGroupActive = Boolean(thread?.is_group || activeConv?.isGroup || activeGroup);
@@ -263,28 +279,30 @@ export function MessagesInbox({
       : null;
 
   const coldBlocked = useMemo(() => {
-    if (isGroupActive || !thread || !displayPeer || !isFounder) return false;
+    if (isAdmin || isGroupActive || !thread || !displayPeer || !isFounder) return false;
     if (thread.declined) return true;
     if (thread.matched || thread.approved_at) return false;
     if (displayPeer.role !== "investor") return false;
     if (thread.initiated_by !== userId) return false;
     const sentCount = messages.filter((m) => m.sender_id === userId).length;
     return sentCount >= 1;
-  }, [thread, displayPeer, messages, userId, isGroupActive, isFounder]);
+  }, [thread, displayPeer, messages, userId, isGroupActive, isFounder, isAdmin]);
 
   const investorCanSendDirect = useMemo(() => {
-    if (isFounder || isGroupActive) return true;
+    if (isAdmin || isFounder || isGroupActive) return true;
     if (!thread && newPeer) return true;
     if (!thread) return false;
     return Boolean(thread.matched || thread.approved_at || thread.initiated_by === userId);
-  }, [isFounder, isGroupActive, thread, newPeer]);
+  }, [isAdmin, isFounder, isGroupActive, thread, newPeer]);
 
   const inputDisabled =
-    isGroupActive
-      ? false
-      : isFounder
-        ? coldBlocked || thread?.declined
-        : !investorCanSendDirect || thread?.declined;
+    isAdmin
+      ? Boolean(thread?.declined)
+      : isGroupActive
+        ? false
+        : isFounder
+          ? coldBlocked || thread?.declined
+          : !investorCanSendDirect || thread?.declined;
 
   async function openConversation(c: Conversation) {
     setNewPeer(null);
@@ -335,7 +353,8 @@ export function MessagesInbox({
         setSending(false);
         return;
       }
-      res = await fetch("/api/messages/send", {
+      const sendUrl = isAdmin ? "/api/admin/messages/send" : "/api/messages/send";
+      res = await fetch(sendUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ receiver_id: receiverId, content: text })
@@ -349,10 +368,11 @@ export function MessagesInbox({
       return;
     }
     setDraft("");
-    if (json.threadId) {
-      setActiveThreadId(json.threadId);
+    const newThreadId = (json.threadId ?? json.thread_id) as string | undefined;
+    if (newThreadId) {
+      setActiveThreadId(newThreadId);
       setNewPeer(null);
-      await loadThread(json.threadId);
+      await loadThread(newThreadId);
     }
     await loadConversations();
   }
@@ -445,14 +465,18 @@ export function MessagesInbox({
 
   const showThreadPanel = Boolean(activeThreadId || displayPeer || activeGroup);
 
-  const searchPlaceholder = isFounder
-    ? t("portal.founder.messages.searchPlaceholder")
-    : t("portal.investor.messages.searchUsers");
+  const searchPlaceholder = isAdmin
+    ? "Search any user…"
+    : isFounder
+      ? t("portal.founder.messages.searchPlaceholder")
+      : t("portal.investor.messages.searchUsers");
+
+  const headerTitle = title ?? (titleKey ? t(titleKey) : "Messages");
 
   return (
     <div className="space-y-6">
       <header>
-        <h1 className="font-display text-2xl font-light text-ink">{t(titleKey)}</h1>
+        <h1 className="font-display text-2xl font-light text-ink">{headerTitle}</h1>
       </header>
 
       <div className="flex h-[min(75vh,720px)] overflow-hidden rounded-2xl border border-[rgba(244,244,246,0.08)] bg-[#060608]">
@@ -492,6 +516,7 @@ export function MessagesInbox({
                 </ul>
               ) : null}
             </div>
+            {!isAdmin ? (
             <button
               type="button"
               title={shared("newGroup")}
@@ -500,6 +525,7 @@ export function MessagesInbox({
             >
               +
             </button>
+            ) : null}
           </div>
 
           <div className="flex gap-1 px-3 pb-2">
@@ -733,12 +759,28 @@ export function MessagesInbox({
                         </p>
                       ) : null}
                       <div className={`flex gap-2 ${mine ? "justify-end" : "justify-start"}`}>
-                        {!mine && !isGroupActive ? <Avatar peer={displayPeer} /> : null}
-                        {!mine && isGroupActive ? <Avatar peer={senderProfile} /> : null}
+                        {!mine && !isGroupActive ? (
+                          <Avatar
+                            peer={senderProfile ?? displayPeer}
+                            labelOverride={
+                              senderProfile?.role === "admin" ? "NOJ" : undefined
+                            }
+                          />
+                        ) : null}
+                        {!mine && isGroupActive ? (
+                          <Avatar
+                            peer={senderProfile}
+                            labelOverride={
+                              senderProfile?.role === "admin" ? "NOJ" : undefined
+                            }
+                          />
+                        ) : null}
                         <div className={`max-w-[80%] ${mine ? "items-end" : "items-start"} flex flex-col`}>
-                          {isGroupActive && !mine ? (
+                          {!mine && (isGroupActive || senderProfile?.role === "admin") ? (
                             <p className="mb-0.5 text-[10px] text-ink-muted">
-                              {senderProfile?.full_name ?? senderProfile?.company_name ?? "Member"}
+                              {senderProfile?.full_name ??
+                                senderProfile?.company_name ??
+                                "Member"}
                             </p>
                           ) : null}
                           <div

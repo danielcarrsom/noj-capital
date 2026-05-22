@@ -9,6 +9,8 @@ export async function GET(request: Request) {
   const q = new URL(request.url).searchParams.get("q")?.trim() ?? "";
   if (q.length < 2) return NextResponse.json({ data: [] });
 
-  const users = await searchMessageUsers(gate.auth.admin, q, gate.auth.user.id);
+  const users = await searchMessageUsers(gate.auth.admin, q, gate.auth.user.id, {
+    searchAllProfiles: true
+  });
   return NextResponse.json({ data: users });
 }

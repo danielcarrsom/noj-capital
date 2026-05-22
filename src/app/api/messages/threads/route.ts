@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { isGroupThread, peerFromThread } from "@/lib/messages";
+import { userCanAccessThread, userIsDirectParticipant } from "@/lib/messages-access";
+import { isGroupThread, peerFromThread, type MessageThreadRow } from "@/lib/messages";
 import { loadPeerProfiles } from "@/lib/messages-profiles";
 import { requireUser } from "@/lib/founder";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -33,6 +34,13 @@ export async function GET(request: Request) {
       .maybeSingle();
     if (tErr) return NextResponse.json({ error: tErr.message }, { status: 500 });
     if (!thread) return NextResponse.json({ error: "Thread not found" }, { status: 404 });
+
+    const canAccess = await userCanAccessThread(
+      auth.supabase,
+      thread as MessageThreadRow,
+      auth.user.id
+    );
+    if (!canAccess) return NextResponse.json({ error: "Thread not found" }, { status: 404 });
 
     const { data: messages, error: mErr } = await auth.supabase
       .from("messages")
@@ -82,12 +90,20 @@ export async function GET(request: Request) {
       .eq("receiver_id", auth.user.id)
       .is("read_at", null);
 
-    const peers = await loadPeerProfiles(admin, [peerId]);
+    const senderIds = [...new Set((messages ?? []).map((m) => m.sender_id as string))];
+    const [peers, senderMap] = await Promise.all([
+      loadPeerProfiles(admin, [peerId]),
+      loadPeerProfiles(admin, senderIds)
+    ]);
     return NextResponse.json({
       thread,
       peer: peers.get(peerId) ?? null,
       members: [],
-      messages: messages ?? []
+      senders: Object.fromEntries(senderMap),
+      messages: (messages ?? []).map((m) => ({
+        ...m,
+        sender: senderMap.get(m.sender_id as string) ?? null
+      }))
     });
   }
 
@@ -114,7 +130,10 @@ export async function GET(request: Request) {
     })
     .filter((row): row is GroupThreadRow => row !== null);
 
-  const allThreads = [...(directThreads ?? []), ...groupThreads];
+  const safeDirectThreads = (directThreads ?? []).filter((t) =>
+    userIsDirectParticipant(t as MessageThreadRow, auth.user.id)
+  );
+  const allThreads = [...safeDirectThreads, ...groupThreads];
 
   const filteredThreads =
     filter === "matched"

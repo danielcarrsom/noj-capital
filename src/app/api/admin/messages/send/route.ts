@@ -4,15 +4,21 @@ import { requireAdminApi } from "@/lib/admin/auth";
 import { MAX_MESSAGE_LENGTH, sanitizeMessageContent } from "@/lib/messages";
 import { logAdminAudit } from "@/lib/admin-audit";
 
-const schema = z.object({
-  receiver_id: z.string().uuid(),
-  content: z.string().min(1).max(MAX_MESSAGE_LENGTH)
-});
+const schema = z
+  .object({
+    receiver_id: z.string().uuid(),
+    content: z.string().min(1).max(MAX_MESSAGE_LENGTH)
+  })
+  .strict();
 
 export async function POST(request: Request) {
   const gate = await requireAdminApi();
   if ("error" in gate) return gate.error;
-  const parsed = schema.safeParse(await request.json());
+  const raw = await request.json().catch(() => ({}));
+  if ("sender_id" in raw && (raw as { sender_id?: unknown }).sender_id !== undefined) {
+    return NextResponse.json({ error: "sender_id is set by the server session" }, { status: 400 });
+  }
+  const parsed = schema.safeParse(raw);
   if (!parsed.success) return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
 
   const content = sanitizeMessageContent(parsed.data.content);
@@ -24,6 +30,7 @@ export async function POST(request: Request) {
   let { data: thread } = await gate.auth.admin
     .from("message_threads")
     .select("id")
+    .eq("is_group", false)
     .eq("participant_a", a)
     .eq("participant_b", b)
     .maybeSingle();
@@ -34,6 +41,7 @@ export async function POST(request: Request) {
       .insert({
         participant_a: a,
         participant_b: b,
+        is_group: false,
         initiated_by: senderId,
         matched: true,
         approved_at: new Date().toISOString()
@@ -61,5 +69,5 @@ export async function POST(request: Request) {
     details: { thread_id: thread!.id, preview: content.slice(0, 80) }
   });
 
-  return NextResponse.json({ ok: true, thread_id: thread!.id });
+  return NextResponse.json({ ok: true, threadId: thread!.id });
 }

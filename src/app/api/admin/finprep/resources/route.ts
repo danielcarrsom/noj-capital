@@ -14,7 +14,7 @@ const createSchema = z.object({
   published: z.boolean().optional().default(true)
 });
 
-const updateSchema = createSchema.extend({ id: z.string().uuid() });
+const updateSchema = createSchema.partial().required({ id: true });
 
 export async function GET() {
   const gate = await requireAdminApi();

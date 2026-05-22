@@ -13,21 +13,28 @@ import {
 import { requireUser } from "@/lib/founder";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-const directSchema = z.object({
-  receiver_id: z.string().uuid(),
-  content: z.string().min(1).max(MAX_MESSAGE_LENGTH)
-});
+const directSchema = z
+  .object({
+    receiver_id: z.string().uuid(),
+    content: z.string().min(1).max(MAX_MESSAGE_LENGTH)
+  })
+  .strict();
 
-const groupSchema = z.object({
-  thread_id: z.string().uuid(),
-  content: z.string().min(1).max(MAX_MESSAGE_LENGTH)
-});
+const groupSchema = z
+  .object({
+    thread_id: z.string().uuid(),
+    content: z.string().min(1).max(MAX_MESSAGE_LENGTH)
+  })
+  .strict();
 
 export async function POST(request: Request) {
   const auth = await requireUser();
   if (!auth) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const body = await request.json().catch(() => ({}));
+  if ("sender_id" in body && (body as { sender_id?: unknown }).sender_id !== undefined) {
+    return NextResponse.json({ error: "sender_id is set by the server session" }, { status: 400 });
+  }
   const senderId = auth.user.id;
   const receiverIdEarly = (body as { receiver_id?: string }).receiver_id;
   if (receiverIdEarly && receiverIdEarly === senderId) {
@@ -152,6 +159,7 @@ export async function POST(request: Request) {
   }
 
   if (
+    senderRole !== "admin" &&
     founderColdOutbound(thread, senderId, senderRole, receiverRole) &&
     !thread.matched &&
     !thread.approved_at
@@ -182,6 +190,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Daily cold message limit reached (10/day)" }, { status: 429 });
     }
   } else if (
+    senderRole !== "admin" &&
     !thread.matched &&
     !thread.approved_at &&
     thread.initiated_by !== senderId &&
