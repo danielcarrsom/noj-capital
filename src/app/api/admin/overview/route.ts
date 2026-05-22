@@ -26,7 +26,7 @@ export async function GET() {
       .from("package_documents")
       .select("id,status")
       .in("status", ["under_review", "pending"]),
-    admin.from("noj_scores").select("id,created_at").gte("created_at", monthIso),
+    admin.from("noj_scores").select("id,generated_at").gte("generated_at", monthIso),
     admin.from("messages").select("id,created_at").gte("created_at", monthIso),
     admin.from("package_shares").select("id,created_at").gte("created_at", monthIso),
     admin.from("profiles").select("created_at").gte("created_at", growthStart)
@@ -94,8 +94,8 @@ export async function GET() {
       .limit(3),
     admin
       .from("noj_scores")
-      .select("id,total_score,created_at,package_id")
-      .order("created_at", { ascending: false })
+      .select("id,overall_score,generated_at,user_id")
+      .order("generated_at", { ascending: false })
       .limit(3)
   ]);
 
@@ -120,8 +120,8 @@ export async function GET() {
     })),
     ...(recentScores.data ?? []).map((s) => ({
       type: "score" as const,
-      at: s.created_at,
-      label: `NOJ score ${s.total_score}/100`,
+      at: s.generated_at,
+      label: `NOJ score ${s.overall_score}/100`,
       id: s.id
     }))
   ]

@@ -4,7 +4,7 @@ import { requireAdminApi } from "@/lib/admin/auth";
 import { logAdminAudit } from "@/lib/admin-audit";
 
 const patchSchema = z.object({
-  total_score: z.number().int().min(0).max(100),
+  overall_score: z.number().int().min(0).max(100),
   note: z.string().max(2000).optional()
 });
 
@@ -21,26 +21,17 @@ export async function PATCH(
 
   const { data: existing } = await auth.admin
     .from("noj_scores")
-    .select("id,founder_id,total_score")
+    .select("id,user_id,overall_score")
     .eq("id", scoreId)
     .maybeSingle();
 
   if (!existing) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
-  const breakdown = {
-    override: true,
-    previous_score: existing.total_score,
-    note: parsed.data.note ?? null,
-    overridden_at: new Date().toISOString(),
-    overridden_by: auth.user.id
-  };
-
   const { data, error } = await auth.admin
     .from("noj_scores")
     .update({
-      total_score: parsed.data.total_score,
-      breakdown,
-      created_by: auth.user.id
+      overall_score: parsed.data.overall_score,
+      approved_by: auth.user.id
     })
     .eq("id", scoreId)
     .select("*")
@@ -54,8 +45,12 @@ export async function PATCH(
     action: "noj_score_override",
     targetType: "noj_score",
     targetId: scoreId,
-    targetUserId: existing.founder_id,
-    details: { total_score: parsed.data.total_score, note: parsed.data.note }
+    targetUserId: existing.user_id as string,
+    details: {
+      overall_score: parsed.data.overall_score,
+      previous_score: existing.overall_score,
+      note: parsed.data.note ?? null
+    }
   });
 
   return NextResponse.json({ data });
