@@ -9,7 +9,12 @@ import {
   RefreshCw,
   TrendingUp
 } from "lucide-react";
-import type { MarketInsights, MarketIntelligenceArticle } from "@/lib/market-intelligence";
+import {
+  parseMarketArticles,
+  parseMarketInsights,
+  type MarketInsights,
+  type MarketIntelligenceArticle
+} from "@/lib/market-intelligence";
 
 type ApiResponse = {
   insights: MarketInsights;
@@ -73,7 +78,17 @@ export function AdminIntelligenceView() {
       setError(json.error ?? "Could not load market data. Try refreshing.");
       return;
     }
-    setData(json);
+    const insights = parseMarketInsights(json.insights);
+    if (!insights) {
+      setError("Could not load market data. Try refreshing.");
+      return;
+    }
+    setData({
+      insights,
+      articles: parseMarketArticles(json.articles),
+      generated_at: json.generated_at,
+      cached: json.cached
+    });
   }, []);
 
   useEffect(() => {
