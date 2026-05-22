@@ -1,5 +1,5 @@
 import type { createAdminClient } from "@/lib/supabase/admin";
-import { nojAdminProfileSnippet } from "@/lib/messages-admin-branding";
+import { NOJ_ADMIN_DEFAULT_NAME, nojAdminProfileSnippet } from "@/lib/messages-admin-branding";
 
 export type ProfileSnippet = {
   user_id: string;
@@ -20,7 +20,7 @@ export function roleDisplayLabel(role: string): string {
 export function snippetDisplayName(snippet: ProfileSnippet | null | undefined): string | null {
   if (!snippet) return null;
   if (snippet.role === "admin") {
-    return snippet.full_name?.trim() || snippet.company_name?.trim() || null;
+    return snippet.full_name?.trim() || NOJ_ADMIN_DEFAULT_NAME;
   }
   return snippet.full_name?.trim() || snippet.company_name?.trim() || null;
 }
@@ -67,18 +67,7 @@ type AdminProfileRow = {
   user_id: string;
   full_name: string | null;
   avatar_url: string | null;
-  profiles: { role: string } | { role: string }[];
 };
-
-function adminRowFromJoin(row: AdminProfileRow): { user_id: string; full_name: string | null; avatar_url: string | null } {
-  const profile = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles;
-  if (profile?.role !== "admin") return { user_id: row.user_id, full_name: null, avatar_url: null };
-  return {
-    user_id: row.user_id,
-    full_name: row.full_name,
-    avatar_url: row.avatar_url
-  };
-}
 
 export async function loadPeerProfiles(
   admin: ReturnType<typeof createAdminClient>,
@@ -140,10 +129,7 @@ export async function loadPeerProfiles(
     .eq("profiles.role", "admin");
 
   const adminById = new Map(
-    (adminRows ?? []).map((row) => {
-      const parsed = adminRowFromJoin(row as AdminProfileRow);
-      return [parsed.user_id, parsed] as const;
-    })
+    (adminRows ?? []).map((row) => [row.user_id as string, row as AdminProfileRow])
   );
 
   const stillUnresolved: string[] = [];
@@ -153,8 +139,8 @@ export async function loadPeerProfiles(
       map.set(
         id,
         nojAdminProfileSnippet(id, {
-          full_name: adminRow.full_name,
-          avatar_url: adminRow.avatar_url
+          full_name: (adminRow.full_name as string | null) ?? null,
+          avatar_url: (adminRow.avatar_url as string | null) ?? null
         })
       );
       continue;
