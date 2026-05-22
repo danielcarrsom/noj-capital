@@ -17,8 +17,6 @@ const patchSchema = z.object({
   investor_type: z
     .enum(["vc", "accelerator", "angel", "family_office", "corporate_vc", "hedge_fund"])
     .nullish(),
-  /** Form/API field; persisted as `professional_info`. */
-  bio: z.string().max(500).nullish(),
   professional_info: z.string().max(500).nullish(),
   investment_thesis: z.string().max(2000).nullish(),
   min_ticket: z.number().nullish(),
@@ -73,13 +71,29 @@ export async function PATCH(request: Request) {
   const auth = await requireUserRole("investor");
   if (!auth) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const parsed = patchSchema.safeParse(await request.json().catch(() => ({})));
+  const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+  let bioFromForm: string | null | undefined = undefined;
+  if ("bio" in body) {
+    const bioRaw = body.bio;
+    if (bioRaw === null) bioFromForm = null;
+    else if (typeof bioRaw === "string") {
+      if (bioRaw.length > 500) {
+        return NextResponse.json({ error: "Invalid body" }, { status: 400 });
+      }
+      bioFromForm = bioRaw;
+    } else {
+      return NextResponse.json({ error: "Invalid body" }, { status: 400 });
+    }
+  }
+
+  const { bio: _bio, ...bodyForSchema } = body;
+  const parsed = patchSchema.safeParse(bodyForSchema);
   if (!parsed.success) {
     console.error("[investor/profile] PATCH validation failed", parsed.error.flatten());
     return NextResponse.json({ error: "Invalid body" }, { status: 400 });
   }
 
-  const { industries: rawIndustries, bio, professional_info, ...profilePatch } = parsed.data;
+  const { industries: rawIndustries, professional_info, ...profilePatch } = parsed.data;
   const industries =
     rawIndustries === undefined
       ? undefined
@@ -93,9 +107,10 @@ export async function PATCH(request: Request) {
     patch[key] = value;
   }
 
-  const bioValue = bio !== undefined ? bio : professional_info;
-  if (bioValue !== undefined) {
-    patch.professional_info = bioValue;
+  const professionalInfo =
+    bioFromForm !== undefined ? bioFromForm : professional_info;
+  if (professionalInfo !== undefined) {
+    patch.professional_info = professionalInfo;
   }
 
   if (patch.investor_type === "") patch.investor_type = null;

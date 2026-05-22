@@ -9,7 +9,6 @@ export function FounderMessages({ userId }: { userId: string }) {
       variant="founder"
       titleKey="founderTabs.messages"
       peerParam="peer"
-      profileHref="/portal/founder/marketplace"
     />
   );
 }

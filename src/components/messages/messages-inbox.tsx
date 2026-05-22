@@ -106,15 +106,13 @@ export type MessagesInboxProps = {
   variant: "founder" | "investor";
   titleKey: string;
   peerParam?: "peer" | "founder";
-  profileHref?: string;
 };
 
 export function MessagesInbox({
   userId,
   variant,
   titleKey,
-  peerParam = "peer",
-  profileHref
+  peerParam = "peer"
 }: MessagesInboxProps) {
   const { t } = useLanguage();
   const params = useSearchParams();
@@ -180,7 +178,7 @@ export function MessagesInbox({
   }, [loadConversations]);
 
   useEffect(() => {
-    const peerId = params.get(peerParam);
+    const peerId = params.get("peer") ?? params.get(peerParam);
     if (peerId && !activeThreadId) {
       const existing = conversations.find((c) => c.peerId === peerId);
       if (existing) {
@@ -258,6 +256,11 @@ export function MessagesInbox({
   const activeConv = conversations.find((c) => c.threadId === activeThreadId);
   const isGroupActive = Boolean(thread?.is_group || activeConv?.isGroup || activeGroup);
   const displayPeer = !isGroupActive ? activePeer ?? activeConv?.peer ?? newPeer : null;
+  /** Other participant in a 1:1 thread (never the signed-in user). */
+  const peerId =
+    !isGroupActive
+      ? (activeConv?.peerId ?? displayPeer?.user_id ?? newPeer?.user_id ?? null)
+      : null;
 
   const coldBlocked = useMemo(() => {
     if (isGroupActive || !thread || !displayPeer || !isFounder) return false;
@@ -640,10 +643,10 @@ export function MessagesInbox({
                   >
                     {shared("membersPanel")}
                   </button>
-                ) : profileHref ? (
+                ) : peerId && peerId !== userId ? (
                   <Link
-                    href={profileHref}
-                    className="hidden text-xs text-ink-muted underline hover:text-ink sm:inline"
+                    href={`/portal/profile/${peerId}`}
+                    className="shrink-0 text-xs text-ink-muted underline hover:text-ink"
                   >
                     {t("portal.founder.messages.viewProfile")}
                   </Link>

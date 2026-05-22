@@ -22,25 +22,22 @@ export type InvestorType =
   | "corporate_vc"
   | "hedge_fund";
 
-/** Row shape for `investor_profiles` (phase9+). Restart `npm run dev` after DB migrations so Supabase schema cache picks up new columns. */
+/** Row shape for `investor_profiles`. */
 export interface InvestorProfileRow {
   user_id: string;
   full_name: string | null;
   phone: string | null;
+  email: string | null;
   country: string | null;
   city: string | null;
   avatar_url: string | null;
   region: string | null;
   investor_type: InvestorType | null;
-  onboarding_completed_at: string | null;
-  bio: string | null;
+  professional_info: string | null;
   investment_thesis: string | null;
-  linkedin_url: string | null;
-  website_url: string | null;
-  years_investing: string | null;
-  investments_count: string | null;
-  avg_check_size: string | null;
-  notification_prefs: Record<string, boolean>;
+  min_ticket: number | null;
+  max_ticket: number | null;
+  onboarding_completed_at: string | null;
 }
 
 export type DocumentStatus =

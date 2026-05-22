@@ -32,9 +32,9 @@ function stageLabel(stage: string, t: (k: string) => string): string {
 const PROFILE_LABELS = {
   en: {
     back: "← Back",
-    loading: "Loading…",
+    loading: "Loading profile…",
     notFound: "Profile not found",
-    unknownUser: "User",
+    unknownUser: "Unknown user",
     industry: "Industry",
     investorType: "Investor type",
     about: "About",
@@ -43,14 +43,14 @@ const PROFILE_LABELS = {
     investmentFocus: "Investment Focus",
     ticketSize: "Ticket Size",
     stages: "Stages",
-    focusIndustries: "Focus Industries",
+    focusIndustries: "Focus industries",
     sendMessage: "Send Message"
   },
   es: {
     back: "← Regresar",
-    loading: "Cargando…",
+    loading: "Cargando perfil…",
     notFound: "Perfil no encontrado",
-    unknownUser: "Usuario",
+    unknownUser: "Usuario desconocido",
     industry: "Industria",
     investorType: "Tipo de inversionista",
     about: "Acerca de",
