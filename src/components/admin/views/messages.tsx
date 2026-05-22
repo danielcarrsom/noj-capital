@@ -5,7 +5,6 @@ import { Search } from "lucide-react";
 import {
   AdminButton,
   AdminCard,
-  AdminError,
   AdminSkeleton,
   useAdminToast
 } from "@/components/admin/ui";
@@ -18,7 +17,7 @@ type SearchUser = {
   role: string;
 };
 
-export function AdminMessagesView({ adminUserId }: { adminUserId: string }) {
+export function AdminMessagesView() {
   const { toast } = useAdminToast();
   const [q, setQ] = useState("");
   const [results, setResults] = useState<SearchUser[]>([]);
