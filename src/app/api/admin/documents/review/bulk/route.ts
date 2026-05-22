@@ -5,8 +5,9 @@ import { logAdminAudit } from "@/lib/admin-audit";
 
 const schema = z.object({
   document_ids: z.array(z.string().uuid()).min(1),
-  status: z.enum(["pending", "under_review", "verified", "action_required"]),
-  note: z.string().optional()
+  status: z.enum(["verified", "under_review", "action_required"]),
+  note: z.string().optional(),
+  admin_note: z.string().optional()
 });
 
 export async function PATCH(request: Request) {
@@ -15,9 +16,17 @@ export async function PATCH(request: Request) {
   const parsed = schema.safeParse(await request.json());
   if (!parsed.success) return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
 
+  const reviewedAt = new Date().toISOString();
+  const metaNote = parsed.data.admin_note ?? parsed.data.note;
+
   const { data: docs, error } = await auth.admin
     .from("package_documents")
-    .update({ status: parsed.data.status })
+    .update({
+      status: parsed.data.status,
+      admin_note: metaNote ?? null,
+      reviewed_at: reviewedAt,
+      reviewed_by: auth.user.id
+    })
     .in("id", parsed.data.document_ids)
     .select("id,package_id,founder_id");
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });

@@ -13,6 +13,7 @@ type Doc = {
   id: string;
   document_type: string;
   status: string;
+  uploaded_at: string;
   admin_note?: string | null;
 };
 
@@ -36,7 +37,8 @@ export function AdminDocumentsView() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch("/api/admin/founder-review-queue");
+      const scope = tab === "all" ? "all" : "under_review";
+      const res = await fetch(`/api/admin/founder-review-queue?scope=${scope}`);
       const json = await res.json();
       if (!res.ok) throw new Error(json.error ?? "Failed");
       setQueue(json.data ?? []);
@@ -45,7 +47,7 @@ export function AdminDocumentsView() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [tab]);
 
   useEffect(() => {
     void load();
@@ -66,6 +68,15 @@ export function AdminDocumentsView() {
   }
 
   async function approvePackageWithNoj(packageId: string) {
+    const approve = await fetch("/api/admin/packages/review", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ package_id: packageId, approve_all: true })
+    });
+    if (!approve.ok) {
+      toast("error", "Failed to verify documents and mark package ready");
+      return;
+    }
     toast("success", "Generating NOJ score…");
     const gen = await fetch("/api/ai/noj-score", {
       method: "POST",
@@ -76,29 +87,28 @@ export function AdminDocumentsView() {
       toast("error", "NOJ score generation failed");
       return;
     }
-    await fetch("/api/admin/packages/review", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ package_id: packageId, status: "ready" })
-    });
     toast("success", "Package approved with NOJ score");
     void load();
   }
 
   async function rejectPackage(packageId: string) {
     const reason = window.prompt("Rejection reason for founder:");
-    if (reason === null) return;
-    await fetch("/api/admin/packages/review", {
+    if (reason === null || !reason.trim()) return;
+    const res = await fetch("/api/admin/packages/review", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ package_id: packageId, status: "draft", admin_note: reason })
+      body: JSON.stringify({ package_id: packageId, rejection_reason: reason.trim() })
     });
+    if (!res.ok) {
+      toast("error", "Reject failed");
+      return;
+    }
     toast("success", "Package returned to draft");
     void load();
   }
 
   const filtered =
-    tab === "under_review" ? queue : queue.filter((p) => p.status !== "draft");
+    tab === "under_review" ? queue.filter((p) => p.status === "under_review") : queue;
 
   return (
     <div className="space-y-6">
@@ -149,9 +159,19 @@ export function AdminDocumentsView() {
                     className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[#0a0a0a] px-3 py-2 text-sm"
                   >
                     <span>
-                      {d.document_type} · <span className="text-[#a1a1aa]">{d.status}</span>
+                      {d.document_type} ·{" "}
+                      <span className="text-[#71717a]">
+                        {new Date(d.uploaded_at).toLocaleDateString()}
+                      </span>{" "}
+                      · <span className="text-[#a1a1aa]">{d.status}</span>
+                      {d.admin_note ? (
+                        <span className="ml-2 text-[#71717a]">— {d.admin_note}</span>
+                      ) : null}
                     </span>
                     <div className="flex gap-1">
+                      <AdminButton variant="ghost" onClick={() => void reviewDoc(d.id, "under_review")}>
+                        Under review
+                      </AdminButton>
                       <AdminButton variant="ghost" onClick={() => void reviewDoc(d.id, "verified")}>
                         Verify
                       </AdminButton>

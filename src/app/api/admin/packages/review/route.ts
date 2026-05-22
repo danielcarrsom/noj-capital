@@ -6,7 +6,9 @@ import { logAdminAudit } from "@/lib/admin-audit";
 const updateSchema = z.object({
   package_id: z.string().uuid(),
   status: z.enum(["draft", "under_review", "ready", "shared"]),
-  note: z.string().optional()
+  note: z.string().optional(),
+  reject_reason: z.string().optional(),
+  rejection_reason: z.string().optional()
 });
 
 export async function GET() {
@@ -28,20 +30,50 @@ export async function PATCH(request: Request) {
   const parsed = updateSchema.safeParse(await request.json());
   if (!parsed.success) return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
 
+  const rejectionReason =
+    parsed.data.reject_reason ?? parsed.data.rejection_reason ?? undefined;
+  const now = new Date().toISOString();
+
+  const patch: Record<string, unknown> = {
+    status: parsed.data.status,
+    updated_at: now
+  };
+
+  if (parsed.data.status === "draft" && rejectionReason) {
+    patch.issues = { rejection_reason: rejectionReason };
+  }
+
   const { data: pkg, error } = await auth.admin
     .from("packages")
-    .update({ status: parsed.data.status, updated_at: new Date().toISOString() })
+    .update(patch)
     .eq("id", parsed.data.package_id)
     .select("id,founder_id,status")
     .single();
   if (error || !pkg) return NextResponse.json({ error: error?.message ?? "Not found" }, { status: 500 });
 
+  if (parsed.data.status === "ready") {
+    await auth.admin
+      .from("package_documents")
+      .update({
+        status: "verified",
+        reviewed_at: now,
+        reviewed_by: auth.user.id
+      })
+      .eq("package_id", parsed.data.package_id);
+  }
+
   await auth.admin.from("package_interactions").insert({
     package_id: pkg.id,
     founder_id: pkg.founder_id,
     interaction_type: "admin_package_review",
-    note: parsed.data.note ?? `Admin set package status to ${parsed.data.status}`,
-    metadata: { package_status: parsed.data.status }
+    note:
+      parsed.data.note ??
+      rejectionReason ??
+      `Admin set package status to ${parsed.data.status}`,
+    metadata: {
+      package_status: parsed.data.status,
+      ...(rejectionReason ? { rejection_reason: rejectionReason } : {})
+    }
   });
   await logAdminAudit({
     actorUserId: auth.user.id,
@@ -49,7 +81,11 @@ export async function PATCH(request: Request) {
     action: "package_review_update",
     targetType: "package",
     targetId: pkg.id,
-    payload: { status: parsed.data.status, note: parsed.data.note ?? null }
+    payload: {
+      status: parsed.data.status,
+      note: parsed.data.note ?? null,
+      rejection_reason: rejectionReason ?? null
+    }
   });
 
   return NextResponse.json({ ok: true });

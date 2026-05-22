@@ -3,12 +3,19 @@
 import { FormEvent, useState } from "react";
 
 type FinprepResource = { id: string; title: string; category: string; published: boolean };
-type ReviewDocument = { id: string; document_type: string; status: string; founder_id: string };
+type ReviewDocument = {
+  id: string;
+  document_type: string;
+  status: string;
+  founder_id: string;
+  uploaded_at?: string | null;
+};
 type ReviewQueueDoc = {
   id: string;
   package_id: string;
   document_type: string;
   status: string;
+  uploaded_at?: string | null;
   admin_note?: string | null;
 };
 type ReviewQueuePkg = {
@@ -90,6 +97,15 @@ export function AdminConsole() {
   }
 
   async function approvePackageWithNoj(packageId: string) {
+    const approve = await fetch("/api/admin/packages/review", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ package_id: packageId, approve_all: true })
+    });
+    if (!approve.ok) {
+      setMessage("Failed to verify all documents and mark package ready.");
+      return;
+    }
     setMessage("Generating NOJ score…");
     const gen = await fetch("/api/ai/noj-score", {
       method: "POST",
@@ -101,7 +117,6 @@ export function AdminConsole() {
       setMessage(genJson.error ?? `NOJ score failed: ${gen.status}`);
       return;
     }
-    await patchPackage(packageId, "ready");
     setMessage(`NOJ score ${genJson.data?.total_score ?? "saved"} — package marked ready.`);
     await loadReviewQueue();
     await loadAll();
@@ -109,11 +124,24 @@ export function AdminConsole() {
 
   async function rejectFounderPackage(packageId: string) {
     const reason = window.prompt("Reject and return to draft — reason for founder");
-    if (reason === null) return;
-    await patchPackage(packageId, "draft");
-    setMessage(`Package ${packageId.slice(0, 8)} returned to draft${reason ? `: ${reason}` : ""}.`);
-    await loadReviewQueue();
-    await loadAll();
+    if (reason === null || !reason.trim()) return;
+    const res = await fetch("/api/admin/packages/review", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        package_id: packageId,
+        rejection_reason: reason.trim()
+      })
+    });
+    setMessage(
+      res.ok
+        ? `Package ${packageId.slice(0, 8)} returned to draft: ${reason.trim()}`
+        : "Failed to reject package."
+    );
+    if (res.ok) {
+      await loadReviewQueue();
+      await loadAll();
+    }
   }
 
   async function loadAll() {
@@ -127,7 +155,18 @@ export function AdminConsole() {
       fetch("/api/admin/analytics").then((x) => x.json())
     ]);
     setResources(r.data ?? []);
-    setDocuments(d.data ?? []);
+    const reviewPkgs = (d.data ?? []) as ReviewQueuePkg[];
+    setDocuments(
+      reviewPkgs.flatMap((pkg) =>
+        (pkg.documents ?? []).map((doc) => ({
+          id: doc.id,
+          document_type: doc.document_type,
+          status: doc.status,
+          founder_id: pkg.founder_id,
+          uploaded_at: doc.uploaded_at
+        }))
+      )
+    );
     setPackages(p.data ?? []);
     setUsers(u.data ?? []);
     setScopes(s.data ?? []);
@@ -319,6 +358,9 @@ export function AdminConsole() {
                 {pkg.documents.map((doc) => (
                   <div key={doc.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-hairline p-3 text-sm">
                     <span className="min-w-[120px] flex-1 font-mono text-xs">{doc.document_type}</span>
+                    <span className="text-ink-muted-soft text-xs">
+                      {doc.uploaded_at ? new Date(doc.uploaded_at).toLocaleString() : "—"}
+                    </span>
                     <span className="text-ink-muted">{doc.status}</span>
                     <input
                       className="min-w-[200px] flex-1 rounded border border-hairline-strong bg-transparent p-2 text-xs"
@@ -461,6 +503,9 @@ export function AdminConsole() {
           {documents.slice(0, 20).map((doc) => (
             <div key={doc.id} className="flex flex-wrap items-center gap-2 rounded border border-hairline-strong p-2">
               <span>{doc.document_type}</span>
+              <span className="text-ink-muted-soft text-xs">
+                {doc.uploaded_at ? new Date(doc.uploaded_at).toLocaleString() : "—"}
+              </span>
               <span className="text-ink-muted">{doc.status}</span>
               <button className="rounded border border-hairline-strong px-2 py-1" onClick={() => patchDocument(doc.id, "under_review")}>Under Review</button>
               <button className="rounded border border-hairline-strong px-2 py-1" onClick={() => patchDocument(doc.id, "verified")}>Verify</button>

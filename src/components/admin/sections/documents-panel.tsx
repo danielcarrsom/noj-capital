@@ -14,6 +14,7 @@ type ReviewQueuePkg = {
     id: string;
     document_type: string;
     status: string;
+    uploaded_at?: string | null;
     admin_note?: string | null;
   }[];
 };
@@ -27,11 +28,14 @@ export function DocumentsPanel() {
 
   const load = useCallback(async () => {
     setLoading(true);
-    const { data, error: err } = await adminFetch<ReviewQueuePkg[]>("/api/admin/founder-review-queue");
+    const qs = tab === "all" ? "?tab=all" : "";
+    const { data, error: err } = await adminFetch<ReviewQueuePkg[]>(
+      `/api/admin/founder-review-queue${qs}`
+    );
     if (err) setError(err);
     else setQueue(data ?? []);
     setLoading(false);
-  }, []);
+  }, [tab]);
 
   useEffect(() => {
     void load();
@@ -70,10 +74,10 @@ export function DocumentsPanel() {
     await load();
   }
 
-  const filtered =
-    tab === "under_review"
-      ? queue.filter((p) => p.status === "under_review" || p.documents.some((d) => d.status === "under_review"))
-      : queue;
+  function formatUploadedAt(value?: string | null) {
+    if (!value) return "—";
+    return new Date(value).toLocaleString();
+  }
 
   return (
     <div className="space-y-6">
@@ -92,16 +96,24 @@ export function DocumentsPanel() {
       </div>
       {loading ? <AdminSkeleton rows={5} /> : null}
       {error ? <AdminError message={error} onRetry={load} /> : null}
-      {filtered.map((pkg) => (
+      {queue.map((pkg) => (
         <AdminCard key={pkg.id} title={pkg.founder?.company_name ?? "Package"}>
           <p className="mb-3 text-xs text-[#71717a]">
             {pkg.founder?.full_name} · readiness {pkg.readiness_score} · {pkg.status}
           </p>
           <div className="space-y-2">
             {pkg.documents.map((doc) => (
-              <div key={doc.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-[rgba(244,244,246,0.08)] p-3 text-sm">
+              <div
+                key={doc.id}
+                className="flex flex-wrap items-center gap-2 rounded-lg border border-[rgba(244,244,246,0.08)] p-3 text-sm"
+              >
                 <span className="font-mono text-xs">{doc.document_type}</span>
+                <span className="text-[#71717a]">{formatUploadedAt(doc.uploaded_at)}</span>
                 <span className="text-[#a1a1aa]">{doc.status}</span>
+                {doc.admin_note ? <span className="text-xs text-[#71717a]">{doc.admin_note}</span> : null}
+                <AdminButton variant="ghost" onClick={() => void patchDoc(doc.id, "under_review")}>
+                  Under review
+                </AdminButton>
                 <AdminButton variant="ghost" onClick={() => void patchDoc(doc.id, "verified")}>
                   Verify
                 </AdminButton>
@@ -117,11 +129,15 @@ export function DocumentsPanel() {
               variant="danger"
               onClick={() => {
                 const reason = window.prompt("Reject reason");
-                if (reason === null) return;
+                if (reason === null || !reason.trim()) return;
                 void adminFetch("/api/admin/packages/review", {
                   method: "PATCH",
                   headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({ package_id: pkg.id, status: "draft", reject_reason: reason })
+                  body: JSON.stringify({
+                    package_id: pkg.id,
+                    status: "draft",
+                    reject_reason: reason.trim()
+                  })
                 }).then(() => load());
               }}
             >
@@ -130,7 +146,7 @@ export function DocumentsPanel() {
           </div>
         </AdminCard>
       ))}
-      {!loading && !filtered.length ? <p className="text-sm text-[#71717a]">Queue empty.</p> : null}
+      {!loading && !queue.length ? <p className="text-sm text-[#71717a]">Queue empty.</p> : null}
     </div>
   );
 }
