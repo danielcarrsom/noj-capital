@@ -9,13 +9,13 @@ import {
   ResponsiveContainer,
   PieChart,
   Pie,
-  Cell
+  Cell,
+  Legend
 } from "recharts";
 import { useAdminApi } from "@/hooks/use-admin-api";
 import { AdminCard, AdminError, AdminSkeleton, StatCard, StatGrid } from "@/components/admin/ui";
 import { formatCents } from "@/lib/admin/format";
-
-const PIE_COLORS = ["#fafafa", "#71717a", "#3f3f46", "#52525b", "#a1a1aa"];
+import { PIE_CHART_MARGIN, planChartColor } from "@/lib/admin/chart-colors";
 
 type OverviewData = {
   stats: {
@@ -80,13 +80,17 @@ export function OverviewPanel() {
         <AdminCard title="Plans distribution">
           <div className="h-56">
             <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie data={data.subscriptionPie} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={80} label>
-                  {data.subscriptionPie.map((_, i) => (
-                    <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />
+              <PieChart margin={PIE_CHART_MARGIN}>
+                <Pie data={data.subscriptionPie} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={80}>
+                  {data.subscriptionPie.map((entry) => (
+                    <Cell key={entry.name} fill={planChartColor(entry.name)} />
                   ))}
                 </Pie>
-                <Tooltip contentStyle={{ background: "#0f0f11", border: "1px solid #262626" }} />
+                <Tooltip
+                  contentStyle={{ background: "#0f0f11", border: "1px solid #262626" }}
+                  formatter={(value, name) => [value, String(name)]}
+                />
+                <Legend verticalAlign="bottom" height={36} />
               </PieChart>
             </ResponsiveContainer>
           </div>

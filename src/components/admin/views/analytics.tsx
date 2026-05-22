@@ -14,17 +14,7 @@ import {
   Legend
 } from "recharts";
 import { AdminCard, AdminError, AdminSkeleton, StatCard, StatGrid } from "@/components/admin/ui";
-
-const ROLE_FILLS: Record<string, string> = {
-  admin: "#f59e0b",
-  founder: "#4ade80",
-  investor: "#3b82f6",
-  user: "#8b5cf6"
-};
-
-function roleFill(name: string, index: number) {
-  return ROLE_FILLS[name.toLowerCase()] ?? "#71717a";
-}
+import { PIE_CHART_MARGIN, roleChartColor } from "@/lib/admin/chart-colors";
 
 export function AdminAnalyticsView() {
   const [data, setData] = useState<{
@@ -42,8 +32,19 @@ export function AdminAnalyticsView() {
     setLoading(true);
     try {
       const res = await fetch("/api/admin/platform-analytics");
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error ?? "Failed");
+      const json = (await res.json().catch(() => ({}))) as {
+        data?: {
+          dau: number;
+          wau: number;
+          rolePie: { name: string; value: number }[];
+          featureUsage: { name: string; value: number }[];
+          funnel: { stage: string; count: number }[];
+          geoTable: { country: string; users: number }[];
+        };
+        error?: string;
+      };
+      if (!res.ok) throw new Error(json.error ?? "Failed to load analytics");
+      if (!json.data) throw new Error("Invalid analytics response");
       setData(json.data);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Error");
@@ -75,25 +76,23 @@ export function AdminAnalyticsView() {
         <AdminCard title="Users by role">
           <div className="h-56">
             <ResponsiveContainer width="100%" height="100%">
-              <PieChart margin={{ bottom: 24 }}>
+              <PieChart margin={PIE_CHART_MARGIN}>
                 <Pie
                   data={data.rolePie}
                   dataKey="value"
                   nameKey="name"
                   innerRadius={40}
                   outerRadius={70}
-                  label={({ name, value }) => `${name}: ${value}`}
                 >
-                  {data.rolePie.map((entry, i) => (
-                    <Cell key={entry.name} fill={roleFill(entry.name, i)} />
+                  {data.rolePie.map((entry) => (
+                    <Cell key={entry.name} fill={roleChartColor(entry.name)} />
                   ))}
                 </Pie>
                 <Tooltip
                   contentStyle={{ background: "#0f0f11", border: "1px solid rgba(244,244,246,0.1)" }}
                   formatter={(value, name) => [value, String(name)]}
-                  labelFormatter={(label) => `Role: ${label}`}
                 />
-                <Legend verticalAlign="bottom" />
+                <Legend verticalAlign="bottom" height={36} />
               </PieChart>
             </ResponsiveContainer>
           </div>
@@ -127,7 +126,7 @@ export function AdminAnalyticsView() {
         <table className="w-full text-sm">
           <thead>
             <tr className="text-left text-[11px] uppercase text-[#71717a]">
-              <th className="pb-2">Country</th>
+              <th className="pb-2">Region</th>
               <th className="pb-2">Users</th>
             </tr>
           </thead>
