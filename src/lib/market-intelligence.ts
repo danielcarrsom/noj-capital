@@ -270,6 +270,111 @@ export async function summarizeInvestorMarketIntelligence(
   return summarizeWithClaude<MarketInsights>(buildInvestorAnalystPrompt(industries, regions, articles));
 }
 
+export const ADMIN_LATAM_NEWS_QUERIES = [
+  "LATAM startup funding 2026",
+  "Latin America venture capital",
+  "Mexico Colombia Brazil startup ecosystem"
+] as const;
+
+export function buildAdminAnalystPrompt(articles: MarketIntelligenceArticle[]): string {
+  const articleBlock = articles
+    .map((a) => `- ${a.title} (${a.source}, ${a.publishedAt}): ${a.description}`)
+    .join("\n");
+
+  return `You are a senior LATAM venture market analyst preparing a platform-wide intelligence briefing for NOJ Capital administrators.
+
+This is a general LATAM startup and venture capital overview — not personalized to any single investor thesis.
+
+Based on these real news articles from the past 7 days, provide:
+
+1. LATAM DEAL ACTIVITY: 2-3 sentences summarizing recent funding activity and deal flow across Latin America. Be specific — cite actual companies or trends from the articles.
+
+2. INDUSTRY TRENDS: 5 specific trends happening RIGHT NOW across LATAM startups and venture. Each trend should be 1 sentence, specific, and actionable.
+
+3. MARKET SIGNALS: 3 things NOJ administrators should pay attention to this week based on the news. Be direct and specific.
+
+4. SECTOR TEMPERATURE: Rate fintech, SaaS/technology, climate/cleantech, and consumer/marketplace as HOT / WARM / COOL based on news activity, with a 1-sentence reason for each.
+
+Here are the articles:
+${articleBlock}
+
+Respond in JSON format only (no markdown):
+{
+  "deal_activity": "string",
+  "industry_trends": ["string", "string", "string", "string", "string"],
+  "market_signals": ["string", "string", "string"],
+  "sector_temperature": [{"sector": "string", "temp": "HOT|WARM|COOL", "reason": "string"}]
+}`;
+}
+
+export async function fetchAdminLatamArticles(apiKey: string): Promise<MarketIntelligenceArticle[]> {
+  const [q1, q2, q3] = await Promise.all([
+    fetchNewsQuery(ADMIN_LATAM_NEWS_QUERIES[0], "en", apiKey),
+    fetchNewsQuery(ADMIN_LATAM_NEWS_QUERIES[1], "en", apiKey),
+    fetchNewsQuery(ADMIN_LATAM_NEWS_QUERIES[2], "en", apiKey)
+  ]);
+  return dedupeArticles([q1, q2, q3], 15);
+}
+
+export async function summarizeAdminMarketIntelligence(
+  articles: MarketIntelligenceArticle[]
+): Promise<MarketInsights> {
+  return summarizeWithClaude<MarketInsights>(buildAdminAnalystPrompt(articles));
+}
+
+export function parseMarketInsights(raw: unknown): MarketInsights | null {
+  if (!raw) return null;
+  let value: unknown = raw;
+  if (typeof value === "string") {
+    try {
+      value = JSON.parse(value);
+    } catch {
+      return null;
+    }
+  }
+  if (typeof value !== "object" || value === null) return null;
+  const o = value as Record<string, unknown>;
+  const deal =
+    typeof o.deal_activity === "string"
+      ? o.deal_activity
+      : typeof o.funding_climate === "string"
+        ? o.funding_climate
+        : null;
+  if (!deal) return null;
+  const trends = Array.isArray(o.industry_trends)
+    ? o.industry_trends
+    : Array.isArray(o.investor_trends)
+      ? o.investor_trends
+      : [];
+  const signals = Array.isArray(o.market_signals)
+    ? o.market_signals
+    : Array.isArray(o.fundraising_signals)
+      ? o.fundraising_signals
+      : [];
+  const sectors = Array.isArray(o.sector_temperature) ? o.sector_temperature : [];
+  return {
+    deal_activity: deal,
+    industry_trends: trends.filter((t): t is string => typeof t === "string"),
+    market_signals: signals.filter((s): s is string => typeof s === "string"),
+    sector_temperature: sectors
+      .filter(
+        (s): s is SectorTemperatureEntry =>
+          typeof s === "object" &&
+          s !== null &&
+          typeof (s as SectorTemperatureEntry).sector === "string" &&
+          typeof (s as SectorTemperatureEntry).temp === "string" &&
+          typeof (s as SectorTemperatureEntry).reason === "string"
+      )
+      .map((s) => ({
+        sector: s.sector,
+        temp: s.temp.toUpperCase() as SectorTemperatureEntry["temp"],
+        reason: s.reason
+      }))
+  };
+}
+
+export const coerceMarketInsights = parseMarketInsights;
+
 export function parseMarketArticles(raw: unknown): MarketIntelligenceArticle[] {
   if (!raw) return [];
   let value: unknown = raw;
@@ -289,3 +394,5 @@ export function parseMarketArticles(raw: unknown): MarketIntelligenceArticle[] {
       typeof (a as MarketIntelligenceArticle).title === "string"
   );
 }
+
+export const coerceMarketArticles = parseMarketArticles;

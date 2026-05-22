@@ -10,7 +10,7 @@ import {
   TrendingUp
 } from "lucide-react";
 import type { MarketInsights, MarketIntelligenceArticle } from "@/lib/market-intelligence";
-import { parseMarketInsights } from "@/lib/market-intelligence";
+import { coerceMarketInsights, coerceMarketArticles } from "@/lib/market-intelligence";
 
 type ApiResponse = {
   insights: MarketInsights;
@@ -79,7 +79,7 @@ export function AdminIntelligenceView() {
       return;
     }
 
-    const insights = parseMarketInsights(json.insights ?? json.data?.insights);
+    const insights = coerceMarketInsights(json.insights ?? json.data?.insights);
     if (!insights) {
       setError("Could not parse market insights. Try refreshing.");
       return;
@@ -87,7 +87,7 @@ export function AdminIntelligenceView() {
 
     setData({
       insights,
-      articles: json.articles ?? json.data?.articles ?? [],
+      articles: coerceMarketArticles(json.articles ?? json.data?.articles),
       generated_at: json.generated_at ?? json.data?.generatedAt ?? new Date().toISOString(),
       cached: Boolean(json.cached)
     });
