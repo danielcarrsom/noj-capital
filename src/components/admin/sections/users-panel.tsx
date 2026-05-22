@@ -85,7 +85,7 @@ export function UsersPanel() {
           <h1 className="font-display text-2xl font-bold text-[#fafafa]">User Management</h1>
           <p className="text-sm text-[#a1a1aa]">Search, moderate roles, suspend, or remove accounts</p>
         </div>
-        <a href="/api/admin/users/export" className="inline-flex items-center gap-2 text-sm text-[#a1a1aa] hover:text-white">
+        <button type="button" onClick={() => window.open("/api/admin/users/export", "_blank")} className="inline-flex items-center gap-2 text-sm text-[#a1a1aa] hover:text-white">
           <Download className="h-4 w-4" /> CSV export
         </a>
       </div>
