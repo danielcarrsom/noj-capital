@@ -12,6 +12,7 @@ const side = [
   { href: "/portal/founder/profile", labelKey: "portal.founder.nav.profile" },
   { href: "/portal/founder/noj-score", labelKey: "portal.founder.nav.nojScore" },
   { href: "/portal/founder/messages", labelKey: "portal.founder.nav.messages" },
+  { href: "/portal/founder/intelligence", labelKey: "portal.founder.nav.intelligence" },
   { href: "/portal/founder/summaries", labelKey: "portal.founder.nav.summaries" },
   { href: "/portal/founder/marketplace", labelKey: "portal.founder.nav.marketplace" }
 ] as const;
