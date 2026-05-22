@@ -142,7 +142,7 @@ function messageIsFromSessionUser(
 }
 
 export type MessagesInboxProps = {
-  /** Auth user id from the server session; reconciled client-side via supabase.auth.getUser(). */
+  /** Auth user id from the server session (requirePortalUser / guardDashboard). */
   sessionUserId: string;
   variant: "founder" | "investor" | "admin";
   titleKey?: string;
@@ -162,23 +162,7 @@ export function MessagesInbox({
   const isAdmin = variant === "admin";
   const isFounder = variant === "founder";
 
-  const [sessionUserId, setSessionUserId] = useState(sessionUserIdFromServer);
-
-  useEffect(() => {
-    setSessionUserId(sessionUserIdFromServer);
-  }, [sessionUserIdFromServer]);
-
-  useEffect(() => {
-    let cancelled = false;
-    const supabase = createClient();
-    void supabase.auth.getUser().then(({ data: { user } }) => {
-      if (cancelled || !user?.id) return;
-      setSessionUserId(user.id);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const sessionUserId = sessionUserIdFromServer;
 
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [loadingList, setLoadingList] = useState(true);
