@@ -28,9 +28,9 @@ export function DocumentsPanel() {
 
   const load = useCallback(async () => {
     setLoading(true);
-    const qs = tab === "all" ? "?tab=all" : "";
+    const scope = tab === "all" ? "all" : "under_review";
     const { data, error: err } = await adminFetch<ReviewQueuePkg[]>(
-      `/api/admin/founder-review-queue${qs}`
+      `/api/admin/founder-review-queue?scope=${scope}`
     );
     if (err) setError(err);
     else setQueue(data ?? []);
@@ -55,6 +55,15 @@ export function DocumentsPanel() {
   }
 
   async function approveWithNoj(packageId: string) {
+    const approve = await adminFetch("/api/admin/packages/review", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ package_id: packageId, approve_all: true })
+    });
+    if (approve.error) {
+      toast("error", approve.error);
+      return;
+    }
     const gen = await fetch("/api/ai/noj-score", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -65,11 +74,6 @@ export function DocumentsPanel() {
       toast("error", genJson.error ?? "NOJ score failed");
       return;
     }
-    await adminFetch("/api/admin/packages/review", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ package_id: packageId, status: "ready" })
-    });
     toast("success", `NOJ score ${genJson.data?.total_score ?? "saved"} — package ready`);
     await load();
   }
@@ -96,7 +100,7 @@ export function DocumentsPanel() {
       </div>
       {loading ? <AdminSkeleton rows={5} /> : null}
       {error ? <AdminError message={error} onRetry={load} /> : null}
-      {queue.map((pkg) => (
+      {(tab === "under_review" ? queue.filter((p) => p.status === "under_review") : queue).map((pkg) => (
         <AdminCard key={pkg.id} title={pkg.founder?.company_name ?? "Package"}>
           <p className="mb-3 text-xs text-[#71717a]">
             {pkg.founder?.full_name} · readiness {pkg.readiness_score} · {pkg.status}
@@ -135,8 +139,7 @@ export function DocumentsPanel() {
                   headers: { "Content-Type": "application/json" },
                   body: JSON.stringify({
                     package_id: pkg.id,
-                    status: "draft",
-                    reject_reason: reason.trim()
+                    rejection_reason: reason.trim()
                   })
                 }).then(() => load());
               }}

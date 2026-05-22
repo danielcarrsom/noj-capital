@@ -1,10 +1,30 @@
 "use client";
 
-import { BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
+import {
+  BarChart,
+  Bar,
+  PieChart,
+  Pie,
+  Cell,
+  XAxis,
+  YAxis,
+  Tooltip,
+  ResponsiveContainer,
+  Legend
+} from "recharts";
 import { useAdminApi } from "@/hooks/use-admin-api";
 import { AdminCard, AdminError, AdminSkeleton, StatCard, StatGrid } from "@/components/admin/ui";
 
-const COLORS = ["#fafafa", "#71717a", "#52525b"];
+const ROLE_FILLS: Record<string, string> = {
+  admin: "#f59e0b",
+  founder: "#4ade80",
+  investor: "#3b82f6",
+  user: "#8b5cf6"
+};
+
+function roleFill(name: string, index: number) {
+  return ROLE_FILLS[name.toLowerCase()] ?? "#71717a";
+}
 
 type AnalyticsData = {
   dau: number;
@@ -42,15 +62,28 @@ export function AnalyticsPanel() {
           </div>
         </AdminCard>
         <AdminCard title="Users by role">
-          <div className="h-48">
+          <div className="h-56">
             <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie data={data.rolePie} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={70}>
-                  {data.rolePie.map((_, i) => (
-                    <Cell key={i} fill={COLORS[i % COLORS.length]} />
+              <PieChart margin={{ bottom: 24 }}>
+                <Pie
+                  data={data.rolePie}
+                  dataKey="value"
+                  nameKey="name"
+                  cx="50%"
+                  cy="50%"
+                  outerRadius={70}
+                  label={({ name, value }) => `${name}: ${value}`}
+                >
+                  {data.rolePie.map((entry, i) => (
+                    <Cell key={entry.name} fill={roleFill(entry.name, i)} />
                   ))}
                 </Pie>
-                <Tooltip contentStyle={{ background: "#0f0f11", border: "1px solid #262626" }} />
+                <Tooltip
+                  contentStyle={{ background: "#0f0f11", border: "1px solid #262626" }}
+                  formatter={(value, name) => [value, String(name)]}
+                  labelFormatter={(label) => `Role: ${label}`}
+                />
+                <Legend verticalAlign="bottom" />
               </PieChart>
             </ResponsiveContainer>
           </div>

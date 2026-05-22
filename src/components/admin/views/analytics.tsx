@@ -1,10 +1,30 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Pie, PieChart, Cell, ResponsiveContainer, Tooltip, Bar, BarChart, XAxis, YAxis } from "recharts";
+import {
+  Pie,
+  PieChart,
+  Cell,
+  ResponsiveContainer,
+  Tooltip,
+  Bar,
+  BarChart,
+  XAxis,
+  YAxis,
+  Legend
+} from "recharts";
 import { AdminCard, AdminError, AdminSkeleton, StatCard, StatGrid } from "@/components/admin/ui";
 
-const COLORS = ["#fafafa", "#a1a1aa", "#52525b"];
+const ROLE_FILLS: Record<string, string> = {
+  admin: "#f59e0b",
+  founder: "#4ade80",
+  investor: "#3b82f6",
+  user: "#8b5cf6"
+};
+
+function roleFill(name: string, index: number) {
+  return ROLE_FILLS[name.toLowerCase()] ?? "#71717a";
+}
 
 export function AdminAnalyticsView() {
   const [data, setData] = useState<{
@@ -53,15 +73,27 @@ export function AdminAnalyticsView() {
 
       <div className="grid gap-4 lg:grid-cols-2">
         <AdminCard title="Users by role">
-          <div className="h-48">
+          <div className="h-56">
             <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie data={data.rolePie} dataKey="value" nameKey="name" innerRadius={40} outerRadius={70}>
-                  {data.rolePie.map((_, i) => (
-                    <Cell key={i} fill={COLORS[i % COLORS.length]} />
+              <PieChart margin={{ bottom: 24 }}>
+                <Pie
+                  data={data.rolePie}
+                  dataKey="value"
+                  nameKey="name"
+                  innerRadius={40}
+                  outerRadius={70}
+                  label={({ name, value }) => `${name}: ${value}`}
+                >
+                  {data.rolePie.map((entry, i) => (
+                    <Cell key={entry.name} fill={roleFill(entry.name, i)} />
                   ))}
                 </Pie>
-                <Tooltip contentStyle={{ background: "#0f0f11", border: "1px solid rgba(244,244,246,0.1)" }} />
+                <Tooltip
+                  contentStyle={{ background: "#0f0f11", border: "1px solid rgba(244,244,246,0.1)" }}
+                  formatter={(value, name) => [value, String(name)]}
+                  labelFormatter={(label) => `Role: ${label}`}
+                />
+                <Legend verticalAlign="bottom" />
               </PieChart>
             </ResponsiveContainer>
           </div>
@@ -95,7 +127,7 @@ export function AdminAnalyticsView() {
         <table className="w-full text-sm">
           <thead>
             <tr className="text-left text-[11px] uppercase text-[#71717a]">
-              <th className="pb-2">Region</th>
+              <th className="pb-2">Country</th>
               <th className="pb-2">Users</th>
             </tr>
           </thead>

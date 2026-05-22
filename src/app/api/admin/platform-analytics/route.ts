@@ -9,7 +9,7 @@ export async function GET() {
   const dayStart = daysAgo(1);
   const weekStart = daysAgo(7);
 
-  const [profiles, interactions, packages, payments, founders, investors] = await Promise.all([
+  const [profiles, interactions, packages, payments, founders] = await Promise.all([
     gate.auth.admin.from("profiles").select("id,role,created_at,plan_tier"),
     gate.auth.admin
       .from("package_interactions")
@@ -17,8 +17,7 @@ export async function GET() {
       .gte("created_at", daysAgo(30)),
     gate.auth.admin.from("packages").select("id,status,created_at"),
     gate.auth.admin.from("payments").select("status,created_at"),
-    gate.auth.admin.from("founder_profiles").select("user_id,country"),
-    gate.auth.admin.from("investor_profiles").select("user_id,country")
+    gate.auth.admin.from("founder_profiles").select("country").not("country", "is", null)
   ]);
 
   const profs = profiles.data ?? [];
@@ -43,22 +42,22 @@ export async function GET() {
 
   const geo: Record<string, number> = {};
   for (const f of founders.data ?? []) {
-    const c = String(f.country ?? "Unknown");
-    geo[c] = (geo[c] ?? 0) + 1;
-  }
-  for (const i of investors.data ?? []) {
-    const c = String(i.country ?? "Unknown");
+    const c = String(f.country ?? "").trim();
+    if (!c) continue;
     geo[c] = (geo[c] ?? 0) + 1;
   }
   const geoTable = Object.entries(geo)
     .sort((a, b) => b[1] - a[1])
-    .slice(0, 15)
     .map(([country, users]) => ({ country, users }));
 
-  const rolePie = ["founder", "investor", "admin"].map((role) => ({
-    name: role,
-    value: profs.filter((p) => p.role === role).length
-  }));
+  const roleCounts: Record<string, number> = {};
+  for (const p of profs) {
+    const role = String(p.role ?? "user");
+    roleCounts[role] = (roleCounts[role] ?? 0) + 1;
+  }
+  const rolePie = Object.entries(roleCounts)
+    .map(([name, value]) => ({ name, value }))
+    .sort((a, b) => b.value - a.value);
 
   return NextResponse.json({
     data: {

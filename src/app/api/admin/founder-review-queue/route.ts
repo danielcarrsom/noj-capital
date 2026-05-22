@@ -18,7 +18,9 @@ export async function GET(request: Request) {
     .order("updated_at", { ascending: false })
     .limit(100);
 
-  if (scope !== "all") {
+  if (scope === "all") {
+    query = query.neq("status", "draft");
+  } else {
     query = query.eq("status", "under_review");
   }
 
