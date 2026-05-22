@@ -20,6 +20,21 @@ function norm(s: string): string {
   return s.trim().toLowerCase();
 }
 
+export function parsePostgresArray(value: string[] | string | null | undefined): string[] {
+  if (value == null) return [];
+  if (Array.isArray(value)) return value;
+  if (typeof value === "string") {
+    const s = value.trim();
+    if (s.startsWith("{") && s.endsWith("}")) {
+      const inner = s.slice(1, -1).trim();
+      if (!inner) return [];
+      return inner.split(",").map((x) => x.trim());
+    }
+    return s ? [s] : [];
+  }
+  return [];
+}
+
 function industryMatches(industries: string[], founderIndustry: string): boolean {
   const fi = norm(founderIndustry);
   if (!fi) return false;
@@ -43,7 +58,10 @@ export function evaluateMarketplaceMatch(
     industry: industryMatches(investor.industries, founder.industry),
     stage: investor.stages.includes(founder.stage as StartupStage),
     ticket:
-      founder.capitalSeeking >= investor.minTicket && founder.capitalSeeking <= investor.maxTicket,
+      investor.maxTicket === 0 || investor.maxTicket >= Number.MAX_SAFE_INTEGER
+        ? true
+        : founder.capitalSeeking >= investor.minTicket &&
+          founder.capitalSeeking <= investor.maxTicket,
     region: regionMatches(investor.regions, founder.region)
   };
 
@@ -68,15 +86,24 @@ export function founderOpportunityFromProfile(row: {
 }
 
 export function investorPreferenceFromRows(
-  pref: { industries?: string[] | null; regions?: string[] | null; stages?: string[] | null } | null,
+  pref: {
+    industries?: string[] | string | null;
+    regions?: string[] | string | null;
+    stages?: string[] | string | null;
+  } | null,
   inv: { min_ticket?: number | string | null; max_ticket?: number | string | null }
 ): InvestorPreference | null {
   if (!pref) return null;
+  const maxRaw = inv.max_ticket;
+  const maxTicket =
+    maxRaw == null || maxRaw === ""
+      ? Number.MAX_SAFE_INTEGER
+      : Number(maxRaw);
   return {
-    industries: pref.industries ?? [],
-    regions: pref.regions ?? [],
-    stages: (pref.stages ?? []) as StartupStage[],
+    industries: parsePostgresArray(pref.industries),
+    regions: parsePostgresArray(pref.regions),
+    stages: parsePostgresArray(pref.stages) as StartupStage[],
     minTicket: Number(inv.min_ticket ?? 0),
-    maxTicket: Number(inv.max_ticket ?? 0)
+    maxTicket
   };
 }

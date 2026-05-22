@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { Loader2, RefreshCw } from "lucide-react";
 import { NojScoreGauge } from "@/components/investor/noj-score-gauge";
 import { useLanguage } from "@/lib/language-context";
 
@@ -23,6 +24,8 @@ export function InvestorMatchesView() {
   const [callModal, setCallModal] = useState<MatchRow | null>(null);
   const [scheduledAt, setScheduledAt] = useState("");
   const [busy, setBusy] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [refreshError, setRefreshError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const res = await fetch("/api/investor/deal-flow");
@@ -54,6 +57,19 @@ export function InvestorMatchesView() {
     void load();
   }, [load]);
 
+  async function refreshMatches() {
+    setRefreshing(true);
+    setRefreshError(null);
+    const res = await fetch("/api/investor/matches/recompute", { method: "POST" });
+    const json = (await res.json().catch(() => ({}))) as { error?: string };
+    setRefreshing(false);
+    if (!res.ok) {
+      setRefreshError(json.error ?? "Could not refresh matches. Try again.");
+      return;
+    }
+    await load();
+  }
+
   async function scheduleCall() {
     if (!callModal || !scheduledAt) return;
     setBusy(true);
@@ -72,11 +88,37 @@ export function InvestorMatchesView() {
 
   return (
     <div className="space-y-6">
-      <header>
-        <h1 className="font-display text-2xl font-light text-ink">{t("portal.investor.nav.matches")}</h1>
-        <p className="mt-2 text-sm text-ink-body">{t("portal.investor.matches.subtitle")}</p>
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="font-display text-2xl font-light text-ink">{t("portal.investor.nav.matches")}</h1>
+          <p className="mt-2 text-sm text-ink-body">{t("portal.investor.matches.subtitle")}</p>
+        </div>
+        <button
+          type="button"
+          disabled={refreshing}
+          onClick={() => void refreshMatches()}
+          className="inline-flex items-center gap-2 rounded-lg border border-[rgba(244,244,246,0.12)] bg-[#0f0f11] px-4 py-2 text-sm text-ink hover:border-[rgba(244,244,246,0.2)] disabled:opacity-60"
+        >
+          {refreshing ? (
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+          ) : (
+            <RefreshCw className="h-4 w-4" aria-hidden />
+          )}
+          {refreshing ? "Refreshing…" : "Refresh Matches"}
+        </button>
       </header>
+      {refreshError ? (
+        <p className="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">
+          {refreshError}
+        </p>
+      ) : null}
       <div className="space-y-4">
+        {rows.length === 0 ? (
+          <p className="rounded-2xl border border-[rgba(244,244,246,0.08)] bg-[#0f0f11] p-6 text-sm text-ink-body">
+            No matches yet. Click <strong className="text-ink">Refresh Matches</strong> to find founders aligned with
+            your preferences.
+          </p>
+        ) : null}
         {rows.map((m) => (
           <article
             key={m.id}
