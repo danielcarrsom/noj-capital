@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
-import { requireAdminScopes } from "@/lib/founder";
+import { requireAdminApi } from "@/lib/admin/auth";
 
 export async function GET() {
-  const auth = await requireAdminScopes(["review_admin"]);
-  if (!auth) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const gate = await requireAdminApi();
+  if ("error" in gate) return gate.error;
 
-  const { data: packages, error } = await auth.admin
+  const { data: packages, error } = await gate.auth.admin
     .from("packages")
     .select(
       "id,founder_id,status,readiness_score,official_report_sent_at,created_at,updated_at"
@@ -21,17 +21,17 @@ export async function GET() {
 
   const [{ data: profiles }, { data: docs }] = await Promise.all([
     founderIds.length
-      ? auth.admin
+      ? gate.auth.admin
           .from("founder_profiles")
           .select("user_id,full_name,company_name,country")
           .in("user_id", founderIds)
-      : Promise.resolve({ data: [] as Record<string, unknown>[] }),
+      : Promise.resolve({ data: [] as { user_id: string }[] }),
     packageIds.length
-      ? auth.admin.from("package_documents").select("*").in("package_id", packageIds)
-      : Promise.resolve({ data: [] as Record<string, unknown>[] })
+      ? gate.auth.admin.from("package_documents").select("*").in("package_id", packageIds)
+      : Promise.resolve({ data: [] as { package_id: string }[] })
   ]);
 
-  const profileMap = Object.fromEntries((profiles ?? []).map((r) => [r.user_id as string, r]));
+  const profileMap = Object.fromEntries((profiles ?? []).map((r) => [r.user_id, r]));
   const docsByPkg: Record<string, Record<string, unknown>[]> = {};
   for (const d of docs ?? []) {
     const pid = d.package_id as string;

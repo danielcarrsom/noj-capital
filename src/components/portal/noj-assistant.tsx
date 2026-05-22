@@ -20,6 +20,9 @@ export interface NojAssistantProps {
   userName: string;
   companyName?: string | null;
   planTier?: string | null;
+  /** Extra system guidance (e.g. admin copilot). */
+  systemNote?: string;
+  chatEndpoint?: string;
 }
 
 const FOUNDER_SUGGESTION_KEYS = [
@@ -79,7 +82,9 @@ function NojAssistantInner({
   userRole,
   userName,
   companyName,
-  planTier
+  planTier,
+  systemNote,
+  chatEndpoint = "/api/ai/chat"
 }: NojAssistantProps) {
   const { lang, t } = useLanguage();
   const [open, setOpen] = useState(false);
@@ -88,6 +93,12 @@ function NojAssistantInner({
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [pageContext, setPageContext] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const onAdminOpen = () => setOpen(true);
+    window.addEventListener("noj-admin-assistant-open", onAdminOpen);
+    return () => window.removeEventListener("noj-admin-assistant-open", onAdminOpen);
+  }, []);
 
   useEffect(() => {
     if (side !== "founder") return;
@@ -131,7 +142,7 @@ function NojAssistantInner({
     setLoading(true);
 
     try {
-      const res = await fetch("/api/ai/chat", {
+      const res = await fetch(chatEndpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -141,7 +152,8 @@ function NojAssistantInner({
           companyName: companyName ?? undefined,
           planTier: tierLabel,
           lang,
-          pageContext: pageContext ?? undefined
+          pageContext: pageContext ?? undefined,
+          systemNote: systemNote ?? undefined
         })
       });
 

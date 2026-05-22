@@ -1,14 +1,10 @@
 import { NextResponse } from "next/server";
-import { requireAdminScopes } from "@/lib/founder";
+import { requireAdminApi } from "@/lib/admin/auth";
 
 export async function GET(request: Request) {
-  const auth = await requireAdminScopes([
-    "content_admin",
-    "review_admin",
-    "user_admin",
-    "billing_admin"
-  ]);
-  if (!auth) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const gate = await requireAdminApi();
+  if ("error" in gate) return gate.error;
+  const auth = gate.auth;
 
   const { searchParams } = new URL(request.url);
   const action = searchParams.get("action");

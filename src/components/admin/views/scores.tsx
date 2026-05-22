@@ -1,0 +1,176 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import {
+  Bar,
+  BarChart,
+  ResponsiveContainer,
+  XAxis,
+  YAxis,
+  Tooltip
+} from "recharts";
+import {
+  AdminButton,
+  AdminCard,
+  AdminError,
+  AdminSkeleton,
+  StatCard,
+  StatGrid,
+  useAdminToast
+} from "@/components/admin/ui";
+
+type Score = {
+  id: string;
+  package_id: string;
+  founder_id: string;
+  total_score: number;
+  created_at: string;
+};
+
+export function AdminScoresView() {
+  const { toast } = useAdminToast();
+  const [scores, setScores] = useState<Score[]>([]);
+  const [histogram, setHistogram] = useState<{ bucket: string; count: number }[]>([]);
+  const [stats, setStats] = useState({ count: 0, average: 0, max: 0 });
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [overrideId, setOverrideId] = useState<string | null>(null);
+  const [overrideVal, setOverrideVal] = useState(75);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/admin/scores");
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error ?? "Failed");
+      setScores(json.data?.scores ?? []);
+      setHistogram(json.data?.histogram ?? []);
+      setStats(json.data?.stats ?? { count: 0, average: 0, max: 0 });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Error");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  async function saveOverride() {
+    if (!overrideId) return;
+    const res = await fetch(`/api/admin/scores/${overrideId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ total_score: overrideVal })
+    });
+    if (!res.ok) {
+      toast("error", "Override failed");
+      return;
+    }
+    toast("success", "Score overridden");
+    setOverrideId(null);
+    void load();
+  }
+
+  async function reEvaluate(packageId: string) {
+    const res = await fetch("/api/admin/scores/re-evaluate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ package_id: packageId })
+    });
+    if (!res.ok) {
+      toast("error", "Re-evaluate failed");
+      return;
+    }
+    toast("success", "NOJ score re-generated");
+    void load();
+  }
+
+  if (loading) return <AdminSkeleton rows={8} />;
+  if (error) return <AdminError message={error} onRetry={() => void load()} />;
+
+  return (
+    <div className="space-y-6">
+      <header>
+        <h1 className="font-display text-2xl font-bold text-[#fafafa]">NOJ Score Management</h1>
+      </header>
+
+      <StatGrid>
+        <StatCard label="Total scores" value={stats.count} />
+        <StatCard label="Average" value={stats.average} />
+        <StatCard label="Max" value={stats.max} />
+      </StatGrid>
+
+      <AdminCard title="Score distribution">
+        <div className="h-48">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={histogram}>
+              <XAxis dataKey="bucket" tick={{ fill: "#71717a", fontSize: 10 }} />
+              <YAxis tick={{ fill: "#71717a", fontSize: 10 }} />
+              <Tooltip contentStyle={{ background: "#0f0f11", border: "1px solid rgba(244,244,246,0.1)" }} />
+              <Bar dataKey="count" fill="#fafafa" radius={[4, 4, 0, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      </AdminCard>
+
+      <AdminCard title="Recent scores">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="text-left text-[11px] uppercase text-[#71717a]">
+                <th className="pb-2">Package</th>
+                <th className="pb-2">Score</th>
+                <th className="pb-2">Created</th>
+                <th className="pb-2">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {scores.slice(0, 50).map((s) => (
+                <tr key={s.id} className="border-t border-[rgba(244,244,246,0.06)]">
+                  <td className="py-2 font-mono text-xs">{s.package_id.slice(0, 8)}…</td>
+                  <td className="py-2 font-bold">{s.total_score}</td>
+                  <td className="py-2 text-[#a1a1aa]">{new Date(s.created_at).toLocaleDateString()}</td>
+                  <td className="py-2">
+                    <div className="flex gap-1">
+                      <AdminButton variant="ghost" onClick={() => setOverrideId(s.id)}>
+                        Override
+                      </AdminButton>
+                      <AdminButton variant="ghost" onClick={() => void reEvaluate(s.package_id)}>
+                        Re-evaluate
+                      </AdminButton>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </AdminCard>
+
+      {overrideId ? (
+        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4">
+          <div className="w-full max-w-sm rounded-2xl border border-[rgba(244,244,246,0.1)] bg-[#0f0f11] p-6">
+            <h3 className="font-semibold text-white">Override score</h3>
+            <input
+              type="number"
+              min={0}
+              max={100}
+              className="mt-4 w-full rounded-lg border border-[rgba(244,244,246,0.12)] bg-[#0a0a0a] px-3 py-2 text-white"
+              value={overrideVal}
+              onChange={(e) => setOverrideVal(Number(e.target.value))}
+            />
+            <div className="mt-4 flex gap-2">
+              <AdminButton onClick={() => void saveOverride()}>Save</AdminButton>
+              <AdminButton variant="ghost" onClick={() => setOverrideId(null)}>
+                Cancel
+              </AdminButton>
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}

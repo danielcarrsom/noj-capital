@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { requireAdminScopes } from "@/lib/founder";
+import { requireAdminApi } from "@/lib/admin/auth";
 import { logAdminAudit } from "@/lib/admin-audit";
 
 const createSchema = z.object({
@@ -17,10 +17,10 @@ const createSchema = z.object({
 const updateSchema = createSchema.extend({ id: z.string().uuid() });
 
 export async function GET() {
-  const auth = await requireAdminScopes(["content_admin"]);
-  if (!auth) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const gate = await requireAdminApi();
+  if ("error" in gate) return gate.error;
 
-  const { data, error } = await auth.admin
+  const { data, error } = await gate.auth.admin
     .from("finprep_resources")
     .select("*")
     .order("created_at", { ascending: false });
@@ -29,8 +29,9 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const auth = await requireAdminScopes(["content_admin"]);
-  if (!auth) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const gate = await requireAdminApi();
+  if ("error" in gate) return gate.error;
+  const auth = gate.auth;
 
   const parsed = createSchema.safeParse(await request.json());
   if (!parsed.success) return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
@@ -53,8 +54,9 @@ export async function POST(request: Request) {
 }
 
 export async function PATCH(request: Request) {
-  const auth = await requireAdminScopes(["content_admin"]);
-  if (!auth) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const gate = await requireAdminApi();
+  if ("error" in gate) return gate.error;
+  const auth = gate.auth;
   const parsed = updateSchema.safeParse(await request.json());
   if (!parsed.success) return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
   const { id, ...payload } = parsed.data;
@@ -78,8 +80,9 @@ export async function PATCH(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  const auth = await requireAdminScopes(["content_admin"]);
-  if (!auth) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const gate = await requireAdminApi();
+  if ("error" in gate) return gate.error;
+  const auth = gate.auth;
   const { searchParams } = new URL(request.url);
   const id = searchParams.get("id");
   if (!id) return NextResponse.json({ error: "id is required" }, { status: 400 });

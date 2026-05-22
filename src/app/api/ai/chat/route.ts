@@ -16,8 +16,15 @@ const bodySchema = z.object({
   userName: z.string().min(1).max(200),
   companyName: z.union([z.string().max(300), z.null()]).optional(),
   planTier: z.union([z.string().max(120), z.null()]).optional(),
-  lang: z.enum(["en", "es"]).optional()
+  lang: z.enum(["en", "es"]).optional(),
+  pageContext: z.string().max(4000).optional(),
+  systemNote: z.string().max(8000).optional()
 });
+
+const ADMIN_SYSTEM = `You are NOJ Capital's internal admin copilot embedded in the admin console.
+Help operators review users, packages, NOJ scores, marketplace activity, billing, audits, and platform health.
+Be concise and action-oriented. Never expose secrets, service keys, or raw credentials.
+Do not fabricate user data — if counts are unknown, say what to check in the console.`;
 
 const SYSTEM_PROMPT_TEMPLATE = `You are NOJ, NOJ Capital's AI assistant embedded in the authenticated founder/investor portal.
 
@@ -129,7 +136,13 @@ export async function POST(request: Request) {
   }
 
   try {
-    const system = buildSystemPrompt(parsed.data);
+    let system =
+      parsed.data.userRole === "admin"
+        ? `${ADMIN_SYSTEM}\n\n${parsed.data.systemNote?.trim() ? `Additional guidance:\n${parsed.data.systemNote.trim()}` : ""}`
+        : buildSystemPrompt(parsed.data);
+    if (parsed.data.pageContext?.trim()) {
+      system += `\n\nPage context: ${parsed.data.pageContext.trim()}`;
+    }
     const reply = await anthropicReply(system, parsed.data.messages);
     return NextResponse.json({ reply });
   } catch (e) {
