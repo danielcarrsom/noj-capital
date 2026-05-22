@@ -12,26 +12,36 @@ const patchSchema = z.object({
   phone: z.string().max(50).nullish(),
   country: z.string().max(100).nullish(),
   city: z.string().max(100).nullish(),
+  region: z.string().max(100).nullish(),
   avatar_url: z.string().max(500).nullish(),
   investor_type: z
     .enum(["vc", "accelerator", "angel", "family_office", "corporate_vc", "hedge_fund"])
     .nullish(),
+  /** Form/API field; persisted as `professional_info`. */
   bio: z.string().max(500).nullish(),
+  professional_info: z.string().max(500).nullish(),
   investment_thesis: z.string().max(2000).nullish(),
-  linkedin_url: z.string().max(300).nullish(),
-  website_url: z.string().max(300).nullish(),
-  years_investing: z.string().max(50).nullish(),
-  investments_count: z.string().max(50).nullish(),
-  avg_check_size: z.string().max(50).nullish(),
-  notification_prefs: z
-    .object({
-      email_new_package: z.boolean().optional(),
-      email_score_updates: z.boolean().optional(),
-      email_weekly_digest: z.boolean().optional()
-    })
-    .nullish(),
+  min_ticket: z.number().nullish(),
+  max_ticket: z.number().nullish(),
+  email: z.string().max(200).nullish(),
   industries: z.array(z.union([industryEnum, z.string()])).optional()
 });
+
+function toProfileResponse(
+  row: Record<string, unknown> | null,
+  industries: string[],
+  userId: string
+) {
+  if (!row) {
+    return { user_id: userId, industries, bio: null };
+  }
+  const { professional_info, ...rest } = row;
+  return {
+    ...rest,
+    bio: (professional_info as string | null) ?? null,
+    industries
+  };
+}
 
 export async function GET() {
   const auth = await requireUserRole("investor");
@@ -54,7 +64,7 @@ export async function GET() {
   const industries = Array.isArray(prefs?.industries) ? (prefs.industries as string[]) : [];
 
   return NextResponse.json({
-    data: data ? { ...data, industries } : { user_id: auth.user.id, industries },
+    data: toProfileResponse(data as Record<string, unknown> | null, industries, auth.user.id),
     email: auth.user.email
   });
 }
@@ -69,7 +79,7 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: "Invalid body" }, { status: 400 });
   }
 
-  const { industries: rawIndustries, ...profilePatch } = parsed.data;
+  const { industries: rawIndustries, bio, professional_info, ...profilePatch } = parsed.data;
   const industries =
     rawIndustries === undefined
       ? undefined
@@ -80,23 +90,15 @@ export async function PATCH(request: Request) {
   const patch: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(profilePatch)) {
     if (value === undefined) continue;
-    // notification_prefs is NOT NULL in DB — omit null so upsert keeps the default/merged value
-    if (key === "notification_prefs" && value === null) continue;
     patch[key] = value;
   }
-  if (patch.investor_type === "") patch.investor_type = null;
 
-  if (patch.notification_prefs) {
-    const { data: existing } = await auth.supabase
-      .from("investor_profiles")
-      .select("notification_prefs")
-      .eq("user_id", auth.user.id)
-      .maybeSingle();
-    patch.notification_prefs = {
-      ...((existing?.notification_prefs as Record<string, boolean>) ?? {}),
-      ...(patch.notification_prefs as Record<string, boolean>)
-    };
+  const bioValue = bio !== undefined ? bio : professional_info;
+  if (bioValue !== undefined) {
+    patch.professional_info = bioValue;
   }
+
+  if (patch.investor_type === "") patch.investor_type = null;
 
   const { data, error } = await auth.supabase
     .from("investor_profiles")
@@ -127,18 +129,19 @@ export async function PATCH(request: Request) {
     }
   }
 
-  let responseData = data;
-  if (industries !== undefined && data) {
-    responseData = { ...data, industries };
-  } else if (data) {
+  let loadedIndustries: string[] = [];
+  if (industries !== undefined) {
+    loadedIndustries = industries;
+  } else {
     const { data: prefs } = await auth.supabase
       .from("investor_preferences")
       .select("industries")
       .eq("investor_id", auth.user.id)
       .maybeSingle();
-    const loaded = Array.isArray(prefs?.industries) ? (prefs.industries as string[]) : [];
-    responseData = { ...data, industries: loaded };
+    loadedIndustries = Array.isArray(prefs?.industries) ? (prefs.industries as string[]) : [];
   }
 
-  return NextResponse.json({ data: responseData });
+  return NextResponse.json({
+    data: toProfileResponse(data as Record<string, unknown>, loadedIndustries, auth.user.id)
+  });
 }

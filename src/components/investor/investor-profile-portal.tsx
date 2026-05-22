@@ -56,22 +56,12 @@ export function InvestorProfilePortal() {
         investor_type: profile.investor_type ?? null,
         bio: profile.bio ?? null,
         investment_thesis: profile.investment_thesis ?? null,
-        industries: Array.isArray(profile.industries) ? profile.industries : [],
-        linkedin_url: profile.linkedin_url ?? null,
-        website_url: profile.website_url ?? null,
-        years_investing: profile.years_investing ?? null,
-        investments_count: profile.investments_count ?? null,
-        avg_check_size: profile.avg_check_size ?? null,
-        ...(profile.notification_prefs != null
-          ? { notification_prefs: profile.notification_prefs }
-          : {})
+        industries: Array.isArray(profile.industries) ? profile.industries : []
       })
     });
     setSaving(false);
     setMsg(res.ok ? t("portal.investor.profile.saved") : t("portal.investor.profile.error"));
   }
-
-  const prefs = (profile?.notification_prefs as Record<string, boolean>) ?? {};
 
   if (!profile) return <p className="text-sm text-ink-muted">Loading…</p>;
 
@@ -145,25 +135,6 @@ export function InvestorProfilePortal() {
             </button>
           ))}
         </div>
-        <fieldset className="space-y-2">
-          <legend className="text-sm text-ink-muted">{t("portal.investor.profile.notifications")}</legend>
-          {[
-            ["email_new_package", "New package emails"],
-            ["email_score_updates", "NOJ score updates"],
-            ["email_weekly_digest", "Weekly digest"]
-          ].map(([key, label]) => (
-            <label key={key} className="flex items-center gap-2 text-sm text-ink-body">
-              <input
-                type="checkbox"
-                checked={prefs[key] ?? false}
-                onChange={(e) =>
-                  setField("notification_prefs", { ...prefs, [key]: e.target.checked })
-                }
-              />
-              {label}
-            </label>
-          ))}
-        </fieldset>
         <button type="button" disabled={saving} onClick={() => void save()} className="ds-btn-primary px-6 py-2.5">
           {saving ? "…" : t("portal.investor.profile.save")}
         </button>
