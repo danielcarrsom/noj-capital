@@ -11,6 +11,9 @@ const schema = z
     package_id: z.string().uuid(),
     recipient_email: z.string().email().optional(),
     investor_id: z.string().uuid().optional(),
+    recipient_name: z.string().max(120).optional(),
+    personal_message: z.string().max(500).optional(),
+    share_type: z.enum(["platform", "email"]).optional(),
     permission: permissionEnum.optional(),
     expires_in_days: z.coerce.number().int().min(1).max(365).optional(),
     expires_at: z.string().datetime().optional()
@@ -62,14 +65,20 @@ export async function POST(request: Request) {
     .maybeSingle();
   if (!pkg) return NextResponse.json({ error: "Package not owned by founder." }, { status: 403 });
 
+  const shareType =
+    parsed.data.share_type ?? (parsed.data.recipient_email ? "email" : "platform");
+
   const { data: share, error } = await auth.supabase
     .from("package_shares")
     .insert({
-    founder_id: auth.user.id,
-    package_id: parsed.data.package_id,
-    recipient_email: parsed.data.recipient_email,
-    investor_id: parsed.data.investor_id,
-    status: "sent"
+      founder_id: auth.user.id,
+      package_id: parsed.data.package_id,
+      recipient_email: parsed.data.recipient_email,
+      recipient_name: parsed.data.recipient_name,
+      personal_message: parsed.data.personal_message,
+      investor_id: parsed.data.investor_id,
+      share_type: shareType,
+      status: "sent"
     })
     .select("id")
     .single();
