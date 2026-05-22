@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { IndustryToggleGrid } from "@/components/portal/industry-toggle-chips";
 import { InvestorAvatarUpload } from "@/components/portal/investor-avatar-upload";
 import { useLanguage } from "@/lib/language-context";
 import type { InvestorType } from "@/lib/types";
@@ -54,6 +55,7 @@ export function InvestorProfilePortal() {
         investor_type: profile.investor_type,
         bio: profile.bio,
         investment_thesis: profile.investment_thesis,
+        industries: Array.isArray(profile.industries) ? profile.industries : [],
         linkedin_url: profile.linkedin_url,
         website_url: profile.website_url,
         years_investing: profile.years_investing,
@@ -113,6 +115,17 @@ export function InvestorProfilePortal() {
             onChange={(e) => setField("investment_thesis", e.target.value)}
           />
         </label>
+        <div>
+          <p className="font-[family-name:var(--font-dm-mono)] text-xs uppercase tracking-wider text-ink-muted">
+            {t("portal.investor.profile.industries")}
+          </p>
+          <div className="mt-2">
+            <IndustryToggleGrid
+              selected={Array.isArray(profile.industries) ? (profile.industries as string[]) : []}
+              onChange={(industries) => setField("industries", industries)}
+            />
+          </div>
+        </div>
         <div className="grid gap-3 sm:grid-cols-2">
           {INVESTOR_TYPES.map((type) => (
             <button
@@ -162,6 +175,18 @@ export function InvestorProfilePortal() {
           <p className="text-xs text-ink-muted">
             {[profile.country, profile.city].filter(Boolean).join(", ")}
           </p>
+          {Array.isArray(profile.industries) && profile.industries.length > 0 ? (
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              {(profile.industries as string[]).map((industry) => (
+                <span
+                  key={industry}
+                  className="rounded-full border border-[rgba(244,244,246,0.12)] bg-[rgba(244,244,246,0.06)] px-2 py-0.5 font-[family-name:var(--font-dm-mono)] text-[10px] uppercase tracking-wide text-ink-body"
+                >
+                  {industry}
+                </span>
+              ))}
+            </div>
+          ) : null}
         </div>
       </aside>
     </div>

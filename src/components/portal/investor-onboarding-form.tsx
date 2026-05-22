@@ -13,8 +13,10 @@ import { useRouter } from "next/navigation";
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { CityCombobox } from "@/components/portal/city-combobox";
 import { CountryCombobox } from "@/components/portal/country-combobox";
+import { IndustryToggleChip } from "@/components/portal/industry-toggle-chips";
 import { InvestorAvatarUpload } from "@/components/portal/investor-avatar-upload";
 import { COUNTRIES } from "@/lib/countries";
+import { INVESTOR_INDUSTRIES } from "@/lib/investor-industries";
 import { useLanguage } from "@/lib/language-context";
 import type { InvestorProfileRow, InvestorType, StartupStage } from "@/lib/types";
 
@@ -62,25 +64,7 @@ const investorTypeOptions: {
   }
 ];
 
-const industries = [
-  "Tech",
-  "SaaS",
-  "AI/ML",
-  "Fintech",
-  "Healthcare",
-  "Education",
-  "E-commerce",
-  "Real Estate",
-  "Consumer",
-  "Manufacturing",
-  "Logistics",
-  "Media",
-  "Gaming",
-  "Clean Energy",
-  "Food & Beverage",
-  "Agriculture",
-  "Other"
-] as const;
+const industries = INVESTOR_INDUSTRIES;
 const regions = [
   "North America",
   "Europe",
@@ -120,24 +104,7 @@ function ToggleChip({
   label: string;
   onClick: () => void;
 }) {
-  return (
-    <button
-      type="button"
-      aria-pressed={active}
-      onClick={(e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        onClick();
-      }}
-      className={`relative z-10 shrink-0 cursor-pointer rounded-full border px-3 py-1 font-[family-name:var(--font-dm-mono)] text-xs transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-noj-white/50 ${
-        active
-          ? "border-noj-white bg-noj-white text-noj-black"
-          : "border-noj-line bg-noj-black text-noj-white hover:border-noj-white/40"
-      }`}
-    >
-      {label}
-    </button>
-  );
+  return <IndustryToggleChip active={active} label={label} onClick={onClick} />;
 }
 
 export type InvestorOnboardingInitial = Pick<

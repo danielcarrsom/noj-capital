@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireUserRole } from "@/lib/founder";
+import { INVESTOR_INDUSTRIES } from "@/lib/investor-industries";
+
+const industryEnum = z.enum(
+  INVESTOR_INDUSTRIES as unknown as [typeof INVESTOR_INDUSTRIES[number], ...typeof INVESTOR_INDUSTRIES[number][]]
+);
 
 const patchSchema = z.object({
   full_name: z.string().max(200).optional(),
@@ -24,7 +29,8 @@ const patchSchema = z.object({
       email_score_updates: z.boolean().optional(),
       email_weekly_digest: z.boolean().optional()
     })
-    .optional()
+    .optional(),
+  industries: z.array(industryEnum).optional()
 });
 
 export async function GET() {
@@ -38,8 +44,17 @@ export async function GET() {
     .maybeSingle();
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+
+  const { data: prefs } = await auth.supabase
+    .from("investor_preferences")
+    .select("industries")
+    .eq("investor_id", auth.user.id)
+    .maybeSingle();
+
+  const industries = Array.isArray(prefs?.industries) ? (prefs.industries as string[]) : [];
+
   return NextResponse.json({
-    data,
+    data: data ? { ...data, industries } : null,
     email: auth.user.email
   });
 }
@@ -51,7 +66,8 @@ export async function PATCH(request: Request) {
   const parsed = patchSchema.safeParse(await request.json().catch(() => ({})));
   if (!parsed.success) return NextResponse.json({ error: "Invalid body" }, { status: 400 });
 
-  const patch = { ...parsed.data };
+  const { industries, ...profilePatch } = parsed.data;
+  const patch = { ...profilePatch };
   if (patch.notification_prefs) {
     const { data: existing } = await auth.supabase
       .from("investor_profiles")
@@ -72,5 +88,45 @@ export async function PATCH(request: Request) {
     .single();
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  return NextResponse.json({ data });
+
+  if (industries !== undefined) {
+    const { data: existingPref } = await auth.supabase
+      .from("investor_preferences")
+      .select("id")
+      .eq("investor_id", auth.user.id)
+      .maybeSingle();
+
+    if (existingPref) {
+      const { error: prefErr } = await auth.supabase
+        .from("investor_preferences")
+        .update({ industries })
+        .eq("investor_id", auth.user.id);
+      if (prefErr) return NextResponse.json({ error: prefErr.message }, { status: 500 });
+    } else {
+      const { error: prefErr } = await auth.supabase.from("investor_preferences").insert({
+        investor_id: auth.user.id,
+        industries,
+        regions: [],
+        stages: [],
+        company_size: [],
+        entrepreneur_type: []
+      });
+      if (prefErr) return NextResponse.json({ error: prefErr.message }, { status: 500 });
+    }
+  }
+
+  let responseData = data;
+  if (industries !== undefined && data) {
+    responseData = { ...data, industries };
+  } else if (data) {
+    const { data: prefs } = await auth.supabase
+      .from("investor_preferences")
+      .select("industries")
+      .eq("investor_id", auth.user.id)
+      .maybeSingle();
+    const loaded = Array.isArray(prefs?.industries) ? (prefs.industries as string[]) : [];
+    responseData = { ...data, industries: loaded };
+  }
+
+  return NextResponse.json({ data: responseData });
 }
