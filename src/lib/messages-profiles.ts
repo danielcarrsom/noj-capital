@@ -47,8 +47,6 @@ export type ThreadParticipantLabels = {
   participant_b_role: string | null;
 };
 
-export const participantFieldsFromThread = threadParticipantLabels;
-
 export function threadParticipantLabels(
   thread: { participant_a: string | null; participant_b: string | null },
   profileMap: Map<string, ProfileSnippet>
@@ -63,6 +61,21 @@ export function threadParticipantLabels(
   };
 }
 
+export const participantFieldsFromThread = threadParticipantLabels;
+
+function adminSnippetFromProfileRow(
+  userId: string,
+  row: {
+    admin_display_name?: string | null;
+    admin_avatar_url?: string | null;
+  } | null
+): ProfileSnippet {
+  return nojAdminProfileSnippet(userId, {
+    full_name: (row?.admin_display_name as string | null) ?? null,
+    avatar_url: (row?.admin_avatar_url as string | null) ?? null
+  });
+}
+
 export async function loadPeerProfiles(
   admin: ReturnType<typeof createAdminClient>,
   peerIds: string[]
@@ -71,11 +84,7 @@ export async function loadPeerProfiles(
   const unique = [...new Set(peerIds.filter(Boolean))];
   if (!unique.length) return map;
 
-  const [{ data: profiles }, { data: founders }, { data: investors }] = await Promise.all([
-    admin
-      .from("profiles")
-      .select("id,role,admin_display_name,admin_avatar_url")
-      .in("id", unique),
+  const [{ data: founders }, { data: investors }] = await Promise.all([
     admin
       .from("founder_profiles")
       .select("user_id,full_name,company_name,avatar_url")
@@ -86,46 +95,60 @@ export async function loadPeerProfiles(
       .in("user_id", unique)
   ]);
 
-  const profileById = new Map((profiles ?? []).map((p) => [p.id as string, p]));
   const founderById = new Map((founders ?? []).map((f) => [f.user_id as string, f]));
   const investorById = new Map((investors ?? []).map((i) => [i.user_id as string, i]));
+  const unresolved: string[] = [];
 
   for (const id of unique) {
-    const p = profileById.get(id);
-    const role =
-      (p?.role as string | null) ??
-      (founderById.has(id) ? "founder" : investorById.has(id) ? "investor" : null);
-
-    if (role === "admin" || p?.role === "admin") {
-      const display =
-        (p?.admin_display_name as string | null)?.trim() || NOJ_ADMIN_DEFAULT_NAME;
+    const founder = founderById.get(id);
+    if (founder) {
       map.set(id, {
         user_id: id,
-        role: "admin",
-        full_name: display,
-        company_name: "NOJ Capital",
-        avatar_url: (p?.admin_avatar_url as string | null) ?? null
+        role: "founder",
+        full_name: (founder.full_name ?? null) as string | null,
+        company_name: (founder.company_name ?? null) as string | null,
+        avatar_url: (founder.avatar_url ?? null) as string | null
       });
       continue;
     }
 
-    const founder = founderById.get(id);
     const investor = investorById.get(id);
-    const resolvedRole = role ?? (founder ? "founder" : investor ? "investor" : "user");
+    if (investor) {
+      map.set(id, {
+        user_id: id,
+        role: "investor",
+        full_name: (investor.full_name ?? null) as string | null,
+        company_name: null,
+        avatar_url: (investor.avatar_url ?? null) as string | null
+      });
+      continue;
+    }
 
-    map.set(id, {
-      user_id: id,
-      role: resolvedRole,
-      full_name: (founder?.full_name ?? investor?.full_name ?? null) as string | null,
-      company_name: (founder?.company_name ?? null) as string | null,
-      avatar_url: (founder?.avatar_url ?? investor?.avatar_url ?? null) as string | null
-    });
+    unresolved.push(id);
   }
 
-  for (const id of unique) {
-    const p = profileById.get(id);
-    if (p?.role === "admin" && !map.has(id)) {
-      map.set(id, nojAdminProfileSnippet(id));
+  if (unresolved.length) {
+    const { data: profiles } = await admin
+      .from("profiles")
+      .select("id,role,admin_display_name,admin_avatar_url")
+      .in("id", unresolved);
+
+    const profileById = new Map((profiles ?? []).map((p) => [p.id as string, p]));
+
+    for (const id of unresolved) {
+      const p = profileById.get(id);
+      if (p?.role === "admin") {
+        map.set(id, adminSnippetFromProfileRow(id, p));
+        continue;
+      }
+
+      map.set(id, {
+        user_id: id,
+        role: (p?.role as string | null) ?? "user",
+        full_name: null,
+        company_name: null,
+        avatar_url: null
+      });
     }
   }
 

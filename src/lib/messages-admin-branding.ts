@@ -1,14 +1,19 @@
 import type { ProfileSnippet } from "@/lib/messages-profiles";
 
-export const NOJ_ADMIN_DEFAULT_NAME = "NOJ Capital Admin";
+/** Fallback display name when admin has no custom admin_display_name. */
+export const NOJ_ADMIN_DEFAULT_NAME = "NOJ Capital";
 
 /** Fallback when admin profile has no custom avatar URL. */
-export function nojAdminProfileSnippet(userId: string): ProfileSnippet {
+export function nojAdminProfileSnippet(
+  userId: string,
+  options?: { full_name?: string | null; avatar_url?: string | null }
+): ProfileSnippet {
+  const full_name = options?.full_name?.trim() || NOJ_ADMIN_DEFAULT_NAME;
   return {
     user_id: userId,
     role: "admin",
-    full_name: NOJ_ADMIN_DEFAULT_NAME,
+    full_name,
     company_name: "NOJ Capital",
-    avatar_url: null
+    avatar_url: options?.avatar_url ?? null
   };
 }

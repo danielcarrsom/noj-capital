@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { userCanAccessThread, userIsDirectParticipant } from "@/lib/messages-access";
 import { isGroupThread, peerFromThread, type MessageThreadRow } from "@/lib/messages";
 import {
+  formatThreadListTitle,
   loadPeerProfiles,
   snippetDisplayName,
   threadParticipantLabels
@@ -25,10 +26,17 @@ export async function GET(request: Request) {
   const auth = await requireUser();
   if (!auth) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
+  const admin = createAdminClient();
+  const { data: viewerProfile } = await admin
+    .from("profiles")
+    .select("role")
+    .eq("id", auth.user.id)
+    .maybeSingle();
+  const viewerIsAdmin = viewerProfile?.role === "admin";
+
   const url = new URL(request.url);
   const threadId = url.searchParams.get("threadId");
   const filter = url.searchParams.get("filter") ?? "all";
-  const admin = createAdminClient();
 
   if (threadId) {
     const { data: thread, error: tErr } = await auth.supabase
@@ -106,9 +114,20 @@ export async function GET(request: Request) {
       thread as { participant_a: string | null; participant_b: string | null },
       profileMap
     );
+    const peer = profileMap.get(peerId) ?? null;
+    const peerName =
+      snippetDisplayName(peer) ||
+      (peerId === thread.participant_a
+        ? participantFields.participant_a_name
+        : participantFields.participant_b_name) ||
+      null;
     return NextResponse.json({
       thread: { ...thread, ...participantFields },
-      peer: profileMap.get(peerId) ?? null,
+      peer: peer ? { ...peer, full_name: peer.full_name ?? peerName } : null,
+      displayName:
+        formatThreadListTitle(peer ? { ...peer, full_name: peer.full_name ?? peerName } : null, {
+          showRoleSuffix: viewerIsAdmin
+        }) ?? peerName,
       members: [],
       senders: Object.fromEntries(senderMap),
       messages: (messages ?? []).map((m) => ({
@@ -255,6 +274,20 @@ export async function GET(request: Request) {
         ? participantFields.participant_a_name
         : participantFields.participant_b_name) ||
       null;
+    const peerPayload = peer
+      ? { ...peer, full_name: peer.full_name ?? peerName }
+      : peerName
+        ? {
+            user_id: peerId,
+            full_name: peerName,
+            role:
+              (peerId === threadRow.participant_a
+                ? participantFields.participant_a_role
+                : participantFields.participant_b_role) ?? "user",
+            company_name: null,
+            avatar_url: null
+          }
+        : null;
     return {
       threadId: t.id,
       isGroup: false,
@@ -271,20 +304,9 @@ export async function GET(request: Request) {
       lastAt: last?.created_at ?? t.created_at,
       lastAtLabel: formatTimestamp(String(last?.created_at ?? t.created_at)),
       unread: unreadByThread.get(t.id as string) ?? 0,
-      peer: peer
-        ? { ...peer, full_name: peer.full_name ?? peerName }
-        : peerName
-          ? {
-              user_id: peerId,
-              full_name: peerName,
-              role:
-                (peerId === threadRow.participant_a
-                  ? participantFields.participant_a_role
-                  : participantFields.participant_b_role) ?? "user",
-              company_name: null,
-              avatar_url: null
-            }
-          : null,
+      peer: peerPayload,
+      displayName:
+        formatThreadListTitle(peerPayload, { showRoleSuffix: viewerIsAdmin }) ?? peerName,
       ...participantFields
     };
   });
