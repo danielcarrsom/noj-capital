@@ -269,3 +269,23 @@ export async function summarizeInvestorMarketIntelligence(
 ): Promise<MarketInsights> {
   return summarizeWithClaude<MarketInsights>(buildInvestorAnalystPrompt(industries, regions, articles));
 }
+
+export function parseMarketArticles(raw: unknown): MarketIntelligenceArticle[] {
+  if (!raw) return [];
+  let value: unknown = raw;
+  if (typeof value === "string") {
+    try {
+      value = JSON.parse(value);
+    } catch {
+      return [];
+    }
+  }
+  if (!Array.isArray(value)) return [];
+  return value.filter(
+    (a): a is MarketIntelligenceArticle =>
+      typeof a === "object" &&
+      a !== null &&
+      typeof (a as MarketIntelligenceArticle).url === "string" &&
+      typeof (a as MarketIntelligenceArticle).title === "string"
+  );
+}
