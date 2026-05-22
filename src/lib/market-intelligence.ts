@@ -373,8 +373,6 @@ export function parseMarketInsights(raw: unknown): MarketInsights | null {
   };
 }
 
-export const coerceMarketInsights = parseMarketInsights;
-
 export function parseMarketArticles(raw: unknown): MarketIntelligenceArticle[] {
   if (!raw) return [];
   let value: unknown = raw;
@@ -394,5 +392,3 @@ export function parseMarketArticles(raw: unknown): MarketIntelligenceArticle[] {
       typeof (a as MarketIntelligenceArticle).title === "string"
   );
 }
-
-export const coerceMarketArticles = parseMarketArticles;
