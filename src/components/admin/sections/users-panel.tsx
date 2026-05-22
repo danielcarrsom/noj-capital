@@ -87,7 +87,7 @@ export function UsersPanel() {
         </div>
         <button type="button" onClick={() => window.open("/api/admin/users/export", "_blank")} className="inline-flex items-center gap-2 text-sm text-[#a1a1aa] hover:text-white">
           <Download className="h-4 w-4" /> CSV export
-        </a>
+        </button>
       </div>
 
       <div className="flex flex-wrap gap-2">
