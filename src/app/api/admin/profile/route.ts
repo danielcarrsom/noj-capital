@@ -31,12 +31,27 @@ export async function GET() {
   });
 }
 
+const optionalUrl = z
+  .string()
+  .max(500)
+  .optional()
+  .nullable()
+  .transform((v) => {
+    if (v === undefined) return undefined;
+    const trimmed = v?.trim() ?? "";
+    if (!trimmed) return null;
+    return trimmed;
+  })
+  .refine((v) => v === undefined || v === null || /^https?:\/\//i.test(v), {
+    message: "Invalid URL"
+  });
+
 const patchSchema = z.object({
-  full_name: z.string().max(120).optional(),
-  avatar_url: z.string().url().max(500).optional().nullable(),
+  full_name: z.string().max(120).optional().nullable(),
+  avatar_url: z.string().max(500).optional().nullable(),
   title: z.string().max(120).optional().nullable(),
-  bio: z.string().max(2000).optional().nullable(),
-  linkedin_url: z.string().url().max(500).optional().nullable()
+  bio: z.string().max(500).optional().nullable(),
+  linkedin_url: optionalUrl
 });
 
 export async function PATCH(request: Request) {
