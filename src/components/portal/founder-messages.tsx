@@ -2,10 +2,10 @@
 
 import { MessagesInbox } from "@/components/messages/messages-inbox";
 
-export function FounderMessages({ userId }: { userId: string }) {
+export function FounderMessages({ sessionUserId }: { sessionUserId: string }) {
   return (
     <MessagesInbox
-      userId={userId}
+      sessionUserId={sessionUserId}
       variant="founder"
       titleKey="founderTabs.messages"
       peerParam="peer"

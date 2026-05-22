@@ -6,7 +6,7 @@ export default async function InvestorMessagesPage() {
   const { user } = await requirePortalUser("investor");
   return (
     <Suspense fallback={<p className="text-sm text-ink-muted">Loading…</p>}>
-      <InvestorMessagesView userId={user.id} />
+      <InvestorMessagesView sessionUserId={user.id} />
     </Suspense>
   );
 }

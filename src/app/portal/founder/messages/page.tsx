@@ -6,7 +6,7 @@ export default async function FounderMessagesPage() {
   const { user } = await requirePortalUser("founder");
   return (
     <Suspense fallback={<p className="text-sm text-ink-muted">Loading…</p>}>
-      <FounderMessages userId={user.id} />
+      <FounderMessages sessionUserId={user.id} />
     </Suspense>
   );
 }

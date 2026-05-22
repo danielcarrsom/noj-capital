@@ -5,7 +5,7 @@ export default async function AdminMessagesPage() {
   const { user } = await guardDashboard({ role: "admin" });
   return (
     <MessagesInbox
-      userId={user.id}
+      sessionUserId={user.id}
       variant="admin"
       titleKey="portal.messages.adminTitle"
       peerParam="peer"

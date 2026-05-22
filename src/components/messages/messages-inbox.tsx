@@ -35,6 +35,7 @@ type Conversation = {
   participant_b_name?: string | null;
   participant_a_role?: string | null;
   participant_b_role?: string | null;
+  displayName?: string | null;
 };
 
 type ThreadMessage = {
@@ -105,11 +106,21 @@ function excludeSelf(users: SearchUser[], currentUserId: string): SearchUser[] {
 
 function userListLabel(
   user: SearchUser | null | undefined,
-  variant: MessagesInboxProps["variant"]
+  variant: MessagesInboxProps["variant"],
+  displayNameOverride?: string | null
 ): string {
+  if (displayNameOverride?.trim()) return displayNameOverride.trim();
   const label = formatThreadListTitle(user, { showRoleSuffix: variant === "admin" });
   if (label) return label;
   return snippetDisplayName(user) || "Unknown";
+}
+
+function conversationListLabel(
+  c: Conversation,
+  variant: MessagesInboxProps["variant"]
+): string {
+  if (c.isGroup) return c.groupName ?? "Group";
+  return userListLabel(c.peer, variant, c.displayName);
 }
 
 function sameDay(a: string, b: string): boolean {
@@ -122,8 +133,17 @@ function sameDay(a: string, b: string): boolean {
   );
 }
 
+/** RIGHT (sent) when the authenticated user sent the message — never use receiver_id or peer ids. */
+function messageIsFromSessionUser(
+  message: Pick<ThreadMessage, "sender_id">,
+  sessionUserId: string
+): boolean {
+  return message.sender_id === sessionUserId;
+}
+
 export type MessagesInboxProps = {
-  userId: string;
+  /** Auth user id from the server session; reconciled client-side via supabase.auth.getUser(). */
+  sessionUserId: string;
   variant: "founder" | "investor" | "admin";
   titleKey?: string;
   title?: string;
@@ -131,7 +151,7 @@ export type MessagesInboxProps = {
 };
 
 export function MessagesInbox({
-  userId,
+  sessionUserId: sessionUserIdFromServer,
   variant,
   titleKey,
   title,
@@ -142,6 +162,24 @@ export function MessagesInbox({
   const isAdmin = variant === "admin";
   const isFounder = variant === "founder";
 
+  const [sessionUserId, setSessionUserId] = useState(sessionUserIdFromServer);
+
+  useEffect(() => {
+    setSessionUserId(sessionUserIdFromServer);
+  }, [sessionUserIdFromServer]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const supabase = createClient();
+    void supabase.auth.getUser().then(({ data: { user } }) => {
+      if (cancelled || !user?.id) return;
+      setSessionUserId(user.id);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [loadingList, setLoadingList] = useState(true);
   const [filter, setFilter] = useState<"matched" | "all">("all");
@@ -149,6 +187,7 @@ export function MessagesInbox({
   const [searchResults, setSearchResults] = useState<SearchUser[]>([]);
   const [activeThreadId, setActiveThreadId] = useState<string | null>(null);
   const [activePeer, setActivePeer] = useState<SearchUser | null>(null);
+  const [activeDisplayName, setActiveDisplayName] = useState<string | null>(null);
   const [activeGroup, setActiveGroup] = useState<{ name: string; memberCount: number } | null>(null);
   const [thread, setThread] = useState<ThreadDetail | null>(null);
   const [messages, setMessages] = useState<ThreadMessage[]>([]);
@@ -191,9 +230,11 @@ export function MessagesInbox({
         memberCount: json.memberCount ?? (json.members?.length ?? 0)
       });
       setActivePeer(null);
+      setActiveDisplayName(null);
     } else {
       setActiveGroup(null);
       setActivePeer(json.peer ?? null);
+      setActiveDisplayName((json.displayName as string | null) ?? null);
     }
   }, []);
 
@@ -261,10 +302,10 @@ export function MessagesInbox({
         : `/api/messages/search-users?q=${encodeURIComponent(q)}`;
       void fetch(searchUrl)
         .then((r) => r.json())
-        .then((json) => setSearchResults(excludeSelf(json.data ?? [], userId)));
+        .then((json) => setSearchResults(excludeSelf(json.data ?? [], sessionUserId)));
     }, 300);
     return () => clearTimeout(timer);
-  }, [search, userId, isAdmin]);
+  }, [search, sessionUserId, isAdmin]);
 
   useEffect(() => {
     const q = groupSearch.trim();
@@ -278,10 +319,10 @@ export function MessagesInbox({
         : `/api/messages/search-users?q=${encodeURIComponent(q)}`;
       void fetch(searchUrl)
         .then((r) => r.json())
-        .then((json) => setGroupSearchResults(excludeSelf(json.data ?? [], userId)));
+        .then((json) => setGroupSearchResults(excludeSelf(json.data ?? [], sessionUserId)));
     }, 300);
     return () => clearTimeout(timer);
-  }, [groupSearch, userId, isAdmin]);
+  }, [groupSearch, sessionUserId, isAdmin]);
 
   const activeConv = conversations.find((c) => c.threadId === activeThreadId);
   const isGroupActive = Boolean(thread?.is_group || activeConv?.isGroup || activeGroup);
@@ -297,17 +338,17 @@ export function MessagesInbox({
     if (thread.declined) return true;
     if (thread.matched || thread.approved_at) return false;
     if (displayPeer.role !== "investor") return false;
-    if (thread.initiated_by !== userId) return false;
-    const sentCount = messages.filter((m) => m.sender_id === userId).length;
+    if (thread.initiated_by !== sessionUserId) return false;
+    const sentCount = messages.filter((m) => messageIsFromSessionUser(m, sessionUserId)).length;
     return sentCount >= 1;
-  }, [thread, displayPeer, messages, userId, isGroupActive, isFounder, isAdmin]);
+  }, [thread, displayPeer, messages, sessionUserId, isGroupActive, isFounder, isAdmin]);
 
   const investorCanSendDirect = useMemo(() => {
     if (isAdmin || isFounder || isGroupActive) return true;
     if (!thread && newPeer) return true;
     if (!thread) return false;
-    return Boolean(thread.matched || thread.approved_at || thread.initiated_by === userId);
-  }, [isAdmin, isFounder, isGroupActive, thread, newPeer]);
+    return Boolean(thread.matched || thread.approved_at || thread.initiated_by === sessionUserId);
+  }, [isAdmin, isFounder, isGroupActive, thread, newPeer, sessionUserId]);
 
   const inputDisabled =
     isAdmin
@@ -332,7 +373,7 @@ export function MessagesInbox({
   }
 
   async function openNewPeer(peer: SearchUser) {
-    if (peer.user_id === userId) return;
+    if (peer.user_id === sessionUserId) return;
     setSearch("");
     setSearchResults([]);
     const existing = conversations.find((c) => c.peerId === peer.user_id);
@@ -363,7 +404,7 @@ export function MessagesInbox({
       });
     } else {
       const receiverId = displayPeer?.user_id;
-      if (!receiverId || receiverId === userId) {
+      if (!receiverId || receiverId === sessionUserId) {
         setSending(false);
         return;
       }
@@ -443,7 +484,7 @@ export function MessagesInbox({
   }
 
   function addGroupMember(user: SearchUser) {
-    if (user.user_id === userId) return;
+    if (user.user_id === sessionUserId) return;
     if (groupMembers.some((m) => m.user_id === user.user_id)) return;
     setGroupMembers((prev) => [...prev, user]);
     setGroupSearch("");
@@ -456,7 +497,7 @@ export function MessagesInbox({
     if (c.isGroup) {
       return (c.groupName ?? "").toLowerCase().includes(listFilterQuery);
     }
-    const name = `${userListLabel(c.peer, variant)} ${c.peer?.company_name ?? ""}`.toLowerCase();
+    const name = `${conversationListLabel(c, variant)} ${c.peer?.company_name ?? ""}`.toLowerCase();
     return name.includes(listFilterQuery);
   });
 
@@ -475,7 +516,7 @@ export function MessagesInbox({
     !thread.matched &&
     !thread.approved_at &&
     !thread.declined &&
-    thread.initiated_by !== userId;
+    thread.initiated_by !== sessionUserId;
 
   const showThreadPanel = Boolean(activeThreadId || displayPeer || activeGroup);
 
@@ -599,9 +640,11 @@ export function MessagesInbox({
                         <p className="truncate text-sm font-medium text-ink">
                           {c.isGroup
                             ? c.groupName ?? shared("unnamedGroup")
-                            : userListLabel(c.peer, variant)}
+                            : conversationListLabel(c, variant)}
                         </p>
-                        {!c.isGroup && c.peer?.role ? <RoleBadge role={c.peer.role} /> : null}
+                        {!c.isGroup && c.peer?.role && variant !== "admin" ? (
+                          <RoleBadge role={c.peer.role} />
+                        ) : null}
                         {c.isGroup ? (
                           <span className="text-[10px] text-ink-muted">
                             {c.memberCount} {shared("members")}
@@ -656,9 +699,15 @@ export function MessagesInbox({
                     <p className="font-medium text-ink">
                       {isGroupActive
                         ? activeGroup?.name ?? thread?.group_name
-                        : userListLabel(displayPeer, variant)}
+                        : userListLabel(
+                            displayPeer,
+                            variant,
+                            activeConv?.displayName ?? activeDisplayName
+                          )}
                     </p>
-                    {!isGroupActive && displayPeer ? <RoleBadge role={displayPeer.role} /> : null}
+                    {!isGroupActive && displayPeer && variant !== "admin" ? (
+                      <RoleBadge role={displayPeer.role} />
+                    ) : null}
                     {!isGroupActive && (thread?.matched || thread?.approved_at) ? (
                       <span className="rounded bg-[#4ade80]/20 px-2 py-0.5 text-[10px] font-medium text-[#4ade80]">
                         {isFounder
@@ -683,7 +732,7 @@ export function MessagesInbox({
                   >
                     {shared("membersPanel")}
                   </button>
-                ) : peerId && peerId !== userId ? (
+                ) : peerId && peerId !== sessionUserId ? (
                   <Link
                     href={`/portal/profile/${peerId}`}
                     className="shrink-0 text-xs text-ink-muted underline hover:text-ink"
@@ -716,7 +765,7 @@ export function MessagesInbox({
                 !isGroupActive &&
                 !thread.matched &&
                 !thread.approved_at &&
-                thread.initiated_by === userId ? (
+                thread.initiated_by === sessionUserId ? (
                 <div className="bg-amber-500/10 px-4 py-2 text-center text-xs text-amber-300">
                   {t("portal.founder.messages.pendingBanner").replace(
                     "[Name]",
@@ -756,7 +805,7 @@ export function MessagesInbox({
 
               <div ref={scrollRef} className="flex-1 space-y-3 overflow-y-auto p-4">
                 {messages.map((m, idx) => {
-                  const mine = m.sender_id === userId;
+                  const mine = messageIsFromSessionUser(m, sessionUserId);
                   const prev = messages[idx - 1];
                   const showDate = !prev || !sameDay(prev.created_at, m.created_at);
                   const senderProfile =
