@@ -79,6 +79,7 @@ export async function GET(request: Request) {
         r.founder?.company_name,
         r.investor?.full_name,
         r.investor?.professional_info,
+        r.admin_profile?.full_name,
         r.id
       ]
         .filter(Boolean)

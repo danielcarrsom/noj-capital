@@ -120,46 +120,28 @@ export async function loadPeerProfiles(
     unresolved.push(id);
   }
 
-  if (!unresolved.length) return map;
-
-  const { data: adminRows } = await admin
-    .from("admin_profiles")
-    .select("user_id,full_name,avatar_url,profiles!inner(role)")
-    .in("user_id", unresolved)
-    .eq("profiles.role", "admin");
-
-  const adminById = new Map(
-    (adminRows ?? []).map((row) => [row.user_id as string, row as AdminProfileRow])
-  );
-
-  const stillUnresolved: string[] = [];
-  for (const id of unresolved) {
-    const adminRow = adminById.get(id);
-    if (adminRow) {
-      map.set(
-        id,
-        nojAdminProfileSnippet(id, {
-          full_name: (adminRow.full_name as string | null) ?? null,
-          avatar_url: (adminRow.avatar_url as string | null) ?? null
-        })
-      );
-      continue;
-    }
-    stillUnresolved.push(id);
-  }
-
-  if (stillUnresolved.length) {
-    const { data: profiles } = await admin
-      .from("profiles")
-      .select("id,role")
-      .in("id", stillUnresolved);
+  if (unresolved.length) {
+    const [{ data: profiles }, { data: adminProfiles }] = await Promise.all([
+      admin.from("profiles").select("id,role").in("id", unresolved),
+      admin.from("admin_profiles").select("user_id,full_name,avatar_url").in("user_id", unresolved)
+    ]);
 
     const profileById = new Map((profiles ?? []).map((p) => [p.id as string, p]));
+    const adminProfileById = new Map(
+      (adminProfiles ?? []).map((p) => [p.user_id as string, p as AdminProfileRow])
+    );
 
-    for (const id of stillUnresolved) {
+    for (const id of unresolved) {
       const p = profileById.get(id);
       if (p?.role === "admin") {
-        map.set(id, nojAdminProfileSnippet(id));
+        const adminRow = adminProfileById.get(id);
+        map.set(
+          id,
+          nojAdminProfileSnippet(id, {
+            full_name: adminRow?.full_name ?? null,
+            avatar_url: adminRow?.avatar_url ?? null
+          })
+        );
         continue;
       }
 

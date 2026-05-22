@@ -1,5 +1,5 @@
 import type { createAdminClient } from "@/lib/supabase/admin";
-import { NOJ_ADMIN_DEFAULT_NAME, nojAdminProfileSnippet } from "@/lib/messages-admin-branding";
+import { nojAdminProfileSnippet } from "@/lib/messages-admin-branding";
 
 export type SearchUserResult = {
   user_id: string;
@@ -53,28 +53,6 @@ export async function searchMessageUsers(
         role: snippet.role
       };
     });
-    if (NOJ_ADMIN_DEFAULT_NAME.toLowerCase().includes(q)) {
-      const { data: adminsWithoutRow } = await admin
-        .from("profiles")
-        .select("id")
-        .eq("role", "admin")
-        .neq("id", excludeUserId)
-        .limit(5);
-      const existing = new Set(adminHits.map((h) => h.user_id));
-      for (const p of adminsWithoutRow ?? []) {
-        const id = p.id as string;
-        if (existing.has(id)) continue;
-        const snippet = nojAdminProfileSnippet(id);
-        adminHits.push({
-          user_id: snippet.user_id,
-          full_name: snippet.full_name,
-          company_name: snippet.company_name ?? null,
-          avatar_url: snippet.avatar_url ?? null,
-          role: snippet.role
-        });
-        existing.add(id);
-      }
-    }
   }
 
   const userIds = [
