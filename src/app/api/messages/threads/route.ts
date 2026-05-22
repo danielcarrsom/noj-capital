@@ -1,7 +1,11 @@
 import { NextResponse } from "next/server";
 import { userCanAccessThread, userIsDirectParticipant } from "@/lib/messages-access";
 import { isGroupThread, peerFromThread, type MessageThreadRow } from "@/lib/messages";
-import { loadPeerProfiles } from "@/lib/messages-profiles";
+import {
+  loadPeerProfiles,
+  snippetDisplayName,
+  threadParticipantLabels
+} from "@/lib/messages-profiles";
 import { requireUser } from "@/lib/founder";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -82,7 +86,7 @@ export async function GET(request: Request) {
       });
     }
 
-    const peerId = peerFromThread(thread, auth.user.id);
+    const peerId = peerFromThread(thread as MessageThreadRow, auth.user.id);
     await auth.supabase
       .from("messages")
       .update({ read_at: new Date().toISOString() })
@@ -91,13 +95,20 @@ export async function GET(request: Request) {
       .is("read_at", null);
 
     const senderIds = [...new Set((messages ?? []).map((m) => m.sender_id as string))];
-    const [peers, senderMap] = await Promise.all([
-      loadPeerProfiles(admin, [peerId]),
+    const participantIds = [thread.participant_a, thread.participant_b].filter(
+      (id): id is string => Boolean(id)
+    );
+    const [profileMap, senderMap] = await Promise.all([
+      loadPeerProfiles(admin, participantIds),
       loadPeerProfiles(admin, senderIds)
     ]);
+    const participantFields = threadParticipantLabels(
+      thread as { participant_a: string | null; participant_b: string | null },
+      profileMap
+    );
     return NextResponse.json({
-      thread,
-      peer: peers.get(peerId) ?? null,
+      thread: { ...thread, ...participantFields },
+      peer: profileMap.get(peerId) ?? null,
       members: [],
       senders: Object.fromEntries(senderMap),
       messages: (messages ?? []).map((m) => ({
@@ -183,10 +194,15 @@ export async function GET(request: Request) {
     }
   }
 
-  const directPeerIds = (filteredThreads ?? [])
-    .filter((t) => !isGroupThread(t))
-    .map((t) => peerFromThread(t as { participant_a: string | null; participant_b: string | null }, auth.user.id));
-  const peerMap = await loadPeerProfiles(admin, directPeerIds);
+  const directThreadsOnly = filteredThreads.filter((t) => !isGroupThread(t));
+  const allParticipantIds = [
+    ...new Set(
+      directThreadsOnly.flatMap((t) =>
+        [t.participant_a, t.participant_b].filter((id): id is string => Boolean(id))
+      )
+    )
+  ];
+  const profileMap = await loadPeerProfiles(admin, allParticipantIds);
 
   const groupIds = filteredThreads.filter((t) => isGroupThread(t)).map((t) => t.id as string);
   const memberCountByThread = new Map<string, number>();
@@ -226,10 +242,19 @@ export async function GET(request: Request) {
       };
     }
 
-    const peerId = peerFromThread(
-      t as { participant_a: string | null; participant_b: string | null },
-      auth.user.id
-    );
+    const threadRow = t as {
+      participant_a: string | null;
+      participant_b: string | null;
+    };
+    const peerId = peerFromThread(threadRow, auth.user.id);
+    const participantFields = threadParticipantLabels(threadRow, profileMap);
+    const peer = profileMap.get(peerId) ?? null;
+    const peerName =
+      snippetDisplayName(peer) ||
+      (peerId === threadRow.participant_a
+        ? participantFields.participant_a_name
+        : participantFields.participant_b_name) ||
+      null;
     return {
       threadId: t.id,
       isGroup: false,
@@ -246,7 +271,21 @@ export async function GET(request: Request) {
       lastAt: last?.created_at ?? t.created_at,
       lastAtLabel: formatTimestamp(String(last?.created_at ?? t.created_at)),
       unread: unreadByThread.get(t.id as string) ?? 0,
-      peer: peerMap.get(peerId) ?? null
+      peer: peer
+        ? { ...peer, full_name: peer.full_name ?? peerName }
+        : peerName
+          ? {
+              user_id: peerId,
+              full_name: peerName,
+              role:
+                (peerId === threadRow.participant_a
+                  ? participantFields.participant_a_role
+                  : participantFields.participant_b_role) ?? "user",
+              company_name: null,
+              avatar_url: null
+            }
+          : null,
+      ...participantFields
     };
   });
 

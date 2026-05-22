@@ -9,6 +9,60 @@ export type ProfileSnippet = {
   role: string;
 };
 
+export function roleDisplayLabel(role: string): string {
+  if (role === "founder") return "Founder";
+  if (role === "investor") return "Investor";
+  if (role === "admin") return "Admin";
+  return role.charAt(0).toUpperCase() + role.slice(1);
+}
+
+/** Primary label for inbox list / headers (name or company). */
+export function snippetDisplayName(snippet: ProfileSnippet | null | undefined): string | null {
+  if (!snippet) return null;
+  if (snippet.role === "admin") {
+    return snippet.full_name?.trim() || NOJ_ADMIN_DEFAULT_NAME;
+  }
+  return snippet.full_name?.trim() || snippet.company_name?.trim() || null;
+}
+
+export const profileDisplayName = snippetDisplayName;
+
+/** Admin inbox: "Daniel Carrillo — Founder"; others: name only. */
+export function formatThreadListTitle(
+  snippet: ProfileSnippet | null | undefined,
+  options?: { showRoleSuffix?: boolean }
+): string | null {
+  const name = snippetDisplayName(snippet);
+  if (!name) return null;
+  if (options?.showRoleSuffix && snippet?.role && snippet.role !== "admin") {
+    return `${name} — ${roleDisplayLabel(snippet.role)}`;
+  }
+  return name;
+}
+
+export type ThreadParticipantLabels = {
+  participant_a_name: string | null;
+  participant_b_name: string | null;
+  participant_a_role: string | null;
+  participant_b_role: string | null;
+};
+
+export const participantFieldsFromThread = threadParticipantLabels;
+
+export function threadParticipantLabels(
+  thread: { participant_a: string | null; participant_b: string | null },
+  profileMap: Map<string, ProfileSnippet>
+): ThreadParticipantLabels {
+  const a = thread.participant_a ? profileMap.get(thread.participant_a) : undefined;
+  const b = thread.participant_b ? profileMap.get(thread.participant_b) : undefined;
+  return {
+    participant_a_name: a ? snippetDisplayName(a) : null,
+    participant_b_name: b ? snippetDisplayName(b) : null,
+    participant_a_role: a?.role ?? null,
+    participant_b_role: b?.role ?? null
+  };
+}
+
 export async function loadPeerProfiles(
   admin: ReturnType<typeof createAdminClient>,
   peerIds: string[]
@@ -17,57 +71,62 @@ export async function loadPeerProfiles(
   const unique = [...new Set(peerIds.filter(Boolean))];
   if (!unique.length) return map;
 
-  const { data: profiles } = await admin
-    .from("profiles")
-    .select("id,role,admin_display_name,admin_avatar_url")
-    .in("id", unique);
-  const founderIds = (profiles ?? []).filter((p) => p.role === "founder").map((p) => p.id as string);
-  const investorIds = (profiles ?? []).filter((p) => p.role === "investor").map((p) => p.id as string);
-  const adminIds = (profiles ?? []).filter((p) => p.role === "admin").map((p) => p.id as string);
-
-  const [{ data: founders }, { data: investors }] = await Promise.all([
-    founderIds.length
-      ? admin
-          .from("founder_profiles")
-          .select("user_id,full_name,company_name,avatar_url")
-          .in("user_id", founderIds)
-      : Promise.resolve({ data: [] }),
-    investorIds.length
-      ? admin
-          .from("investor_profiles")
-          .select("user_id,full_name,avatar_url")
-          .in("user_id", investorIds)
-      : Promise.resolve({ data: [] })
+  const [{ data: profiles }, { data: founders }, { data: investors }] = await Promise.all([
+    admin
+      .from("profiles")
+      .select("id,role,admin_display_name,admin_avatar_url")
+      .in("id", unique),
+    admin
+      .from("founder_profiles")
+      .select("user_id,full_name,company_name,avatar_url")
+      .in("user_id", unique),
+    admin
+      .from("investor_profiles")
+      .select("user_id,full_name,avatar_url")
+      .in("user_id", unique)
   ]);
 
-  for (const p of profiles ?? []) {
-    const id = p.id as string;
-    if (p.role === "admin") {
+  const profileById = new Map((profiles ?? []).map((p) => [p.id as string, p]));
+  const founderById = new Map((founders ?? []).map((f) => [f.user_id as string, f]));
+  const investorById = new Map((investors ?? []).map((i) => [i.user_id as string, i]));
+
+  for (const id of unique) {
+    const p = profileById.get(id);
+    const role =
+      (p?.role as string | null) ??
+      (founderById.has(id) ? "founder" : investorById.has(id) ? "investor" : null);
+
+    if (role === "admin" || p?.role === "admin") {
       const display =
-        (p.admin_display_name as string | null)?.trim() || NOJ_ADMIN_DEFAULT_NAME;
-      const avatar = (p.admin_avatar_url as string | null) ?? null;
+        (p?.admin_display_name as string | null)?.trim() || NOJ_ADMIN_DEFAULT_NAME;
       map.set(id, {
         user_id: id,
         role: "admin",
         full_name: display,
         company_name: "NOJ Capital",
-        avatar_url: avatar
+        avatar_url: (p?.admin_avatar_url as string | null) ?? null
       });
       continue;
     }
-    const founder = (founders ?? []).find((f) => f.user_id === id);
-    const investor = (investors ?? []).find((i) => i.user_id === id);
+
+    const founder = founderById.get(id);
+    const investor = investorById.get(id);
+    const resolvedRole = role ?? (founder ? "founder" : investor ? "investor" : "user");
+
     map.set(id, {
       user_id: id,
-      role: String(p.role),
+      role: resolvedRole,
       full_name: (founder?.full_name ?? investor?.full_name ?? null) as string | null,
       company_name: (founder?.company_name ?? null) as string | null,
       avatar_url: (founder?.avatar_url ?? investor?.avatar_url ?? null) as string | null
     });
   }
 
-  for (const id of adminIds) {
-    if (!map.has(id)) map.set(id, nojAdminProfileSnippet(id));
+  for (const id of unique) {
+    const p = profileById.get(id);
+    if (p?.role === "admin" && !map.has(id)) {
+      map.set(id, nojAdminProfileSnippet(id));
+    }
   }
 
   return map;

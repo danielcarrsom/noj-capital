@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useLanguage } from "@/lib/language-context";
 import { MAX_MESSAGE_LENGTH, groupInitials } from "@/lib/messages";
+import { formatThreadListTitle, snippetDisplayName } from "@/lib/messages-profiles";
 import { createClient } from "@/lib/supabase/client";
 
 type SearchUser = {
@@ -30,6 +31,10 @@ type Conversation = {
   lastAtLabel: string;
   unread: number;
   peer: SearchUser | null;
+  participant_a_name?: string | null;
+  participant_b_name?: string | null;
+  participant_a_role?: string | null;
+  participant_b_role?: string | null;
 };
 
 type ThreadMessage = {
@@ -96,6 +101,15 @@ function RoleBadge({ role }: { role: string }) {
 
 function excludeSelf(users: SearchUser[], currentUserId: string): SearchUser[] {
   return users.filter((u) => u.user_id !== currentUserId);
+}
+
+function userListLabel(
+  user: SearchUser | null | undefined,
+  variant: MessagesInboxProps["variant"]
+): string {
+  const label = formatThreadListTitle(user, { showRoleSuffix: variant === "admin" });
+  if (label) return label;
+  return snippetDisplayName(user) || "Unknown";
 }
 
 function sameDay(a: string, b: string): boolean {
@@ -442,7 +456,7 @@ export function MessagesInbox({
     if (c.isGroup) {
       return (c.groupName ?? "").toLowerCase().includes(listFilterQuery);
     }
-    const name = `${c.peer?.full_name ?? ""} ${c.peer?.company_name ?? ""}`.toLowerCase();
+    const name = `${userListLabel(c.peer, variant)} ${c.peer?.company_name ?? ""}`.toLowerCase();
     return name.includes(listFilterQuery);
   });
 
@@ -505,7 +519,7 @@ export function MessagesInbox({
                         <Avatar peer={u} />
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-medium text-ink">
-                            {u.full_name ?? u.company_name ?? "User"}
+                            {userListLabel(u, variant)}
                           </p>
                           <p className="truncate text-xs text-ink-muted">{u.company_name}</p>
                         </div>
@@ -585,7 +599,7 @@ export function MessagesInbox({
                         <p className="truncate text-sm font-medium text-ink">
                           {c.isGroup
                             ? c.groupName ?? shared("unnamedGroup")
-                            : c.peer?.full_name ?? c.peer?.company_name ?? "User"}
+                            : userListLabel(c.peer, variant)}
                         </p>
                         {!c.isGroup && c.peer?.role ? <RoleBadge role={c.peer.role} /> : null}
                         {c.isGroup ? (
@@ -642,7 +656,7 @@ export function MessagesInbox({
                     <p className="font-medium text-ink">
                       {isGroupActive
                         ? activeGroup?.name ?? thread?.group_name
-                        : displayPeer?.full_name ?? displayPeer?.company_name}
+                        : userListLabel(displayPeer, variant)}
                     </p>
                     {!isGroupActive && displayPeer ? <RoleBadge role={displayPeer.role} /> : null}
                     {!isGroupActive && (thread?.matched || thread?.approved_at) ? (
@@ -685,7 +699,7 @@ export function MessagesInbox({
                     {members.map((m) => (
                       <li key={m.user_id} className="flex items-center gap-2 text-sm text-ink">
                         <Avatar peer={m} />
-                        <span>{m.full_name ?? m.company_name ?? "User"}</span>
+                        <span>{userListLabel(m, variant)}</span>
                         <RoleBadge role={m.role} />
                       </li>
                     ))}
@@ -778,9 +792,7 @@ export function MessagesInbox({
                         <div className={`max-w-[80%] ${mine ? "items-end" : "items-start"} flex flex-col`}>
                           {!mine && (isGroupActive || senderProfile?.role === "admin") ? (
                             <p className="mb-0.5 text-[10px] text-ink-muted">
-                              {senderProfile?.full_name ??
-                                senderProfile?.company_name ??
-                                "Member"}
+                              {userListLabel(senderProfile, variant) || "Member"}
                             </p>
                           ) : null}
                           <div
