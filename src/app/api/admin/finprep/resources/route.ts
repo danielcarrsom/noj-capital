@@ -14,7 +14,19 @@ const createSchema = z.object({
   published: z.boolean().optional().default(true)
 });
 
-const updateSchema = createSchema.partial().required({ id: true });
+const updateSchema = z
+  .object({
+    id: z.string().uuid(),
+    category: z.string().min(2).optional(),
+    title: z.string().min(2).optional(),
+    description: z.string().optional(),
+    content_link: z.string().url().optional(),
+    difficulty: z.string().optional(),
+    tags: z.array(z.string()).optional(),
+    resource_type: z.enum(["article", "video"]).optional(),
+    published: z.boolean().optional()
+  })
+  .refine((d) => Object.keys(d).length > 1, { message: "No updates" });
 
 export async function GET() {
   const gate = await requireAdminApi();
@@ -64,7 +76,7 @@ export async function PATCH(request: Request) {
   const { data, error } = await auth.admin
     .from("finprep_resources")
     .update(payload)
-    .eq("id", id)
+    .eq("id", id as string)
     .select("*")
     .single();
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
