@@ -22,6 +22,7 @@ create policy "profiles_select_own" on profiles for select using (auth.uid() = i
 drop policy if exists "profiles_insert_own" on profiles;
 create policy "profiles_insert_own" on profiles for insert with check (auth.uid() = id);
 drop policy if exists "profiles_update_own" on profiles;
+-- Also run phase26_profiles_privilege_guard.sql: without it, this policy lets people change their own role.
 create policy "profiles_update_own" on profiles for update using (auth.uid() = id);
 
 -- Founder / investor profiles
